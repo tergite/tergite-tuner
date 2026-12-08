@@ -121,6 +121,10 @@ _, results = reanalyse(
 
 ## Write a calibration seed for tergite-backend
 
+The seed holds each qubit's optimised readout, so the session must have been tuned at least
+through `NodeEnum.RO_AMPLITUDE_TWO_STATE_OPTIMIZATION`: a session tuned only to
+`qubit_01_spectroscopy`, as in the README's Quick Start, has no readout to write.
+
 ```python
 from tergite_tuner import generate_calib_seed_file, tune_device
 
