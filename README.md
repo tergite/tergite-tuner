@@ -53,15 +53,18 @@ uv sync
 cp .example.env .env
 ```
 
-- In `.env`, set the cluster to a dummy one, and choose a qubit and the node to stop at
+- Set the cluster to a dummy one, and choose a qubit and the node to stop at, by adding these
+  lines to the end of `.env`, where they override the example's
 
 ```shell
+cat >> .env <<'EOF'
 CLUSTER_MODE='dummy'
 QUBITS='q06'
 TARGET_NODE='qubit_01_spectroscopy'
+EOF
 ```
 
-- Save this as `tune.py`, and run it with `uv run python tune.py`
+- Save this as `tune.py` in the repo's root folder, and run it with `uv run python tune.py`
 
 ```python
 from tergite_tuner import tune_device
