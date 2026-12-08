@@ -57,7 +57,7 @@ Install [uv](https://docs.astral.sh/uv/), then clone the repo and install it wit
 dependencies, exactly as `uv.lock` pins them:
 
 ```bash
-git clone git@github.com:tergite/tergite-tuner.git
+git clone https://github.com/tergite/tergite-tuner.git
 cd tergite-tuner
 uv sync --all-groups
 ```
@@ -108,9 +108,11 @@ golden whose value sits close to a threshold is verified by a CI pipeline, not l
 `ruff format` formats. `ruff check` lints, with the isort rules (no separate isort); `pylint` checks duplicate code and function size; `vulture` finds unused definitions. Each has a baseline of the findings that predate it in `dev/lint/`:
 
 ```bash
-uv run python -m dev.lint.baseline ruff      # or pylint, vulture
+uv run python -m dev.lint.baseline ruff
 uv run python -m dev.lint.baseline ruff --update
 ```
+
+Replace `ruff` with `pylint` or `vulture` for the other two.
 
 The check fails on a finding the baseline lacks, and on an entry it no longer finds. A commit that fixes a finding runs `--update` and commits the shorter baseline; no commit adds to it.
 
