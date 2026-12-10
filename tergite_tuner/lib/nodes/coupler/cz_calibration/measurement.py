@@ -106,7 +106,7 @@ class CZCalibrationMeasurement(BaseMeasurement):
         """Flips ``qubit`` if on, or idles as long, after ``ref_op``."""
         if is_on:
             return shot.add(X(qubit), ref_op=ref_op)
-        r_xy_duration = self.transmons[coupler.split("_")[0]].rxy.duration()
+        r_xy_duration = self.transmons[coupler.split("_")[0]].rxy.duration
         return shot.add(IdlePulse(r_xy_duration), ref_op=ref_op)
 
     def _add_cz(
@@ -118,7 +118,7 @@ class CZCalibrationMeasurement(BaseMeasurement):
         return shot.add(
             SoftSquarePulse(
                 duration=duration,
-                amp=self.couplers[coupler].cz.square_amp(),
+                amplitude=self.couplers[coupler].cz.square_amp,
                 port=f"{coupler}:fl",
                 clock=clock,
             ),

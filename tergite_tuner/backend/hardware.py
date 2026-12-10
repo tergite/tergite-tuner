@@ -25,10 +25,10 @@ from typing import TYPE_CHECKING
 
 from qblox_instruments import Cluster
 from qblox_instruments.types import ClusterType
+from qblox_scheduler.device_under_test.quantum_device import QuantumDevice
+from qblox_scheduler.instrument_coordinator import InstrumentCoordinator
+from qblox_scheduler.instrument_coordinator.components.qblox import ClusterComponent
 from qcodes.instrument import Instrument
-from quantify_scheduler.device_under_test.quantum_device import QuantumDevice
-from quantify_scheduler.instrument_coordinator import InstrumentCoordinator
-from quantify_scheduler.instrument_coordinator.components.qblox import ClusterComponent
 
 from tergite_tuner.backend.spi import SpiDAC
 from tergite_tuner.exc import ClusterUnreachableError, InstrumentNameTakenError

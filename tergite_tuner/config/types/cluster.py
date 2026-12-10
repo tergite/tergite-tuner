@@ -16,4 +16,4 @@ from tergite_tuner.backend import QbloxHardwareCompilationConfig
 
 
 class ClusterConfig(QbloxHardwareCompilationConfig):
-    """The qblox cluster's hardware compilation config, validated by quantify-scheduler."""
+    """The qblox cluster's hardware compilation config, validated by qblox-scheduler."""

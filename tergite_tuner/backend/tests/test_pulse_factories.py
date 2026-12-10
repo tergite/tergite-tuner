@@ -27,8 +27,8 @@ def test_cz_shifts_no_phase_for_an_uncalibrated_correction():
     )
 
     shifts = {
-        info["clock"]: info["phase_shift"]
-        for info in pulse.data["pulse_info"]
-        if "phase_shift" in info
+        operation["pulse_info"]["clock"]: operation["pulse_info"]["phase_shift"]
+        for operation in pulse.operations.values()
+        if operation["name"] == "ShiftClockPhase"
     }
     assert shifts == {"q00.01": 0, "q01.01": 12.5}

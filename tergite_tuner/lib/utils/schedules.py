@@ -21,13 +21,13 @@ from tergite_tuner.backend import (
     DRAGPulse,
     ExtendedTransmon,
     IdlePulse,
-    LoopOperation,
     Measure,
     Measure_RO1,
     Measure_RO_3state_Opt,
     Reset,
     Schedule,
     X,
+    convert_motzoi_to_beta,
 )
 
 # a coupler's cz clock runs at this frequency less the CZ pulse's
@@ -98,7 +98,7 @@ def add_12_clocks(
     schedule: Schedule, transmons: Mapping[str, ExtendedTransmon]
 ) -> None:
     for qubit, transmon in transmons.items():
-        frequency = transmon.clock_freqs.f12()
+        frequency = transmon.clock_freqs.f12
         schedule.add_resource(ClockResource(name=f"{qubit}.12", freq=frequency))
 
 
@@ -110,10 +110,12 @@ def prepare_state(schedule: Schedule, transmon: ExtendedTransmon, state: int) ->
     if state == 2:
         pulse = schedule.add(
             DRAGPulse(
-                duration=transmon.r12.ef_duration(),
-                G_amp=transmon.r12.ef_amp180(),
-                D_amp=transmon.r12.ef_motzoi(),
-                port=transmon.ports.microwave(),
+                duration=transmon.r12.ef_duration,
+                amplitude=transmon.r12.ef_amp180,
+                beta=convert_motzoi_to_beta(
+                    transmon.r12.ef_motzoi, transmon.r12.ef_duration
+                ),
+                port=transmon.ports.microwave,
                 clock=f"{transmon.name}.12",
                 phase=0,
             ),
@@ -140,7 +142,11 @@ def add_pair_measurement(
     """Measures each of ``qubits`` in three states at the same time, after ``ref_op``."""
     for qubit in qubits:
         schedule.add(
-            Measure_RO_3state_Opt(qubit, acq_index=acq_index, bin_mode=BinMode.APPEND),
+            Measure_RO_3state_Opt(
+                qubit,
+                coords={"acq_index": acq_index},
+                bin_mode=BinMode.APPEND,
+            ),
             ref_op=ref_op,
         )
 
@@ -152,10 +158,10 @@ def get_repeated_schedule(
     padding: float,
     repetitions: int = 1,
 ) -> Schedule:
-    """A schedule looping over ``shot`` ``loop_repetitions`` times, with ``padding`` seconds of idling around the loop."""
-    schedule = Schedule(name, repetitions)
+    """A schedule running ``shot`` ``loop_repetitions`` times per repetition, with ``padding`` seconds of idling around it."""
+    schedule = Schedule(name, repetitions * loop_repetitions)
     schedule.add(IdlePulse(padding))
-    schedule.add(LoopOperation(body=shot, repetitions=loop_repetitions))
+    schedule.add(shot)
     schedule.add(IdlePulse(padding))
     return schedule
 

@@ -57,7 +57,7 @@ class CZLocalPhasesMeasurement(BaseMeasurement):
             control_qubit = coupler_dict[coupler]["control_qubit"]
             target_qubit = coupler_dict[coupler]["target_qubit"]
             gate_modes = cz_gate_modes[coupler]
-            add_cz_clock(shot, coupler, self.couplers[coupler].clock_freqs.cz_freq())
+            add_cz_clock(shot, coupler, self.couplers[coupler].clock_freqs.cz_freq)
             # To enforce parallelism we refer to the root relaxation
             shot.add(Reset(*qubits), ref_op=root_relaxation)
             for outer_index, swap_mode in enumerate(swap[coupler]):
@@ -89,7 +89,7 @@ class CZLocalPhasesMeasurement(BaseMeasurement):
         control_qubit, target_qubit = pair
         is_gate_on, local_phase = point
         edge = self.couplers[coupler]
-        cz_duration = edge.cz.square_duration()
+        cz_duration = edge.cz.square_duration
         start = shot.add(IdlePulse(4e-9))
         shot.add(X90(target_qubit), ref_op=start)
         shot.add(IdlePulse(4e-9))
@@ -97,7 +97,7 @@ class CZLocalPhasesMeasurement(BaseMeasurement):
             shot.add(
                 SoftSquarePulse(
                     duration=cz_duration,
-                    amp=edge.cz.square_amp(),
+                    amplitude=edge.cz.square_amp,
                     port=f"{coupler}:fl",
                     clock=f"{coupler}.cz",
                 ),

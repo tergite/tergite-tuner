@@ -15,7 +15,7 @@
 import numpy as np
 import pytest
 
-from tergite_tuner.backend import ExtendedTransmon, configure_device
+from tergite_tuner.backend import configure_device
 from tergite_tuner.lib.nodes.qubit_control.rabi_oscillations.node import (
     N_RABI_SPECS,
     RABI_SPECS,
@@ -41,15 +41,14 @@ def test_dummy_n_rabi_is_least_at_its_correction(session_context):
 @pytest.mark.usefixtures("seeded_state")
 @pytest.mark.parametrize("state", [0, 1])
 def test_each_qubit_is_driven_with_its_own_pulse_duration(session_context, state):
-    ExtendedTransmon.close_all()
     durations = {"q13": 40e-9, "q14": 60e-9, "q15": 80e-9}
     device = configure_device("rabi", QUBITS, ["q13_q14"], session_context)
-    transmons = {qubit: device.get_element(qubit) for qubit in QUBITS}
+    transmons = {qubit: device.elements[qubit] for qubit in QUBITS}
     for qubit, duration in durations.items():
         if state == 0:
-            transmons[qubit].rxy.duration(duration)
+            transmons[qubit].rxy.duration = duration
         else:
-            transmons[qubit].r12.ef_duration(duration)
+            transmons[qubit].r12.ef_duration = duration
     spec = list(RABI_SPECS.values())[state]
 
     schedule = spec.get_schedule(
@@ -57,9 +56,10 @@ def test_each_qubit_is_driven_with_its_own_pulse_duration(session_context, state
     )
 
     pulse_durations = {
-        pulse["port"].split(":")[0]: pulse["duration"]
+        operation["pulse_info"]["port"].split(":")[0]: operation["pulse_info"][
+            "duration"
+        ]
         for operation in schedule.operations.values()
         if operation["name"] == "DRAGPulse"
-        for pulse in operation["pulse_info"]
     }
     assert pulse_durations == pytest.approx(durations)

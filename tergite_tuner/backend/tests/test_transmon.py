@@ -15,12 +15,7 @@ from tergite_tuner.backend.transmon import READOUTS
 
 
 def test_each_readout_measures_on_its_clock_and_thresholds_where_listed():
-    ExtendedTransmon.close_all()
-    transmon = ExtendedTransmon("q00")
-    try:
-        operations = transmon.generate_device_config().elements["q00"]
-    finally:
-        transmon.close()
+    operations = ExtendedTransmon("q00").generate_device_config().elements["q00"]
 
     for name, readout in READOUTS.items():
         kwargs = operations[name].factory_kwargs

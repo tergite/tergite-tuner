@@ -45,7 +45,7 @@ The `.env` file names their paths. Each has an example at the repository root.
 | --- | --- |
 | [`device_config.toml`](../device_config.example.toml) | the chip: initial qubit, resonator and coupler values, under `all` or per element |
 | [`node_config.toml`](../node_config.example.toml) | per-node overrides that apply while the node runs, under `all` or per qubit |
-| [`cluster_config.json`](../cluster_config.example.json) | quantify-scheduler's [hardware compilation config](https://quantify-os.org/docs/quantify-scheduler/v0.27.1/tutorials/Compiling%20to%20Hardware.html#hardware-compilation-configuration) |
+| [`cluster_config.json`](../cluster_config.example.json) | qblox-scheduler's hardware compilation config |
 | [`spi_config.toml`](../spi_config.example.toml) | optional: which SPI module and DAC drives each coupler |
 
 ## Giving the configs in code
@@ -81,7 +81,7 @@ _, results = tune_device(
     ),
     cluster_config=ClusterConfig.model_validate(
         {
-            "config_type": "quantify_scheduler.backends.qblox_backend.QbloxHardwareCompilationConfig",
+            "config_type": "QbloxHardwareCompilationConfig",
             "hardware_description": {
                 "clusterA": {
                     "instrument_type": "Cluster",

@@ -7,6 +7,10 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Changed
+
+- [BREAKING] Moved from quantify-scheduler 0.22 and qblox-instruments 0.14 to qblox-scheduler 1.0.0b6 and qblox-instruments 1.3, which bragi-quantum uses; a `quantum_device` passed in must hold qblox-scheduler elements, and `cluster_config.json` needs `"config_type": "QbloxHardwareCompilationConfig"`. Qubit bring-up spectroscopy sweeps 701 points, as 821 no longer fit a readout sequencer
+
 ## [2026.10.1] - 2026-12-15
 
 ### Fixed

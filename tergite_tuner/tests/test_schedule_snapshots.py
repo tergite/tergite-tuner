@@ -27,9 +27,7 @@ from pathlib import Path
 import pytest
 
 from tergite_tuner.backend import (
-    ExtendedTransmon,
     QuantumDevice,
-    close_device_resources,
     configure_device,
 )
 from tergite_tuner.config.session import SessionContext
@@ -105,17 +103,13 @@ def _get_snapshots(node_name: str, record: dict, session: SessionContext) -> lis
     """The snapshot of the node's schedule at each outer point ``record`` lists, on its sweeps."""
     spec = DEFAULT_NODE_SPECS[NodeEnum(node_name)]
     with loaded_state(session, STATE_FILE):
-        ExtendedTransmon.close_all()
         device = configure_device(node_name, TEST_QUBITS, TEST_COUPLERS, session)
-        try:
-            return [
-                _get_point_snapshot(
-                    spec, device, record["sweeps"] | expected["outer_point"], session
-                )
-                for expected in record["schedules"]
-            ]
-        finally:
-            close_device_resources(device)
+        return [
+            _get_point_snapshot(
+                spec, device, record["sweeps"] | expected["outer_point"], session
+            )
+            for expected in record["schedules"]
+        ]
 
 
 def _get_point_snapshot(

@@ -21,6 +21,7 @@ from tergite_tuner.backend import (
     DRAGPulse,
     ExtendedTransmon,
     Schedule,
+    convert_motzoi_to_beta,
 )
 from tergite_tuner.lib.base.measurement import BaseMeasurement
 from tergite_tuner.lib.utils.schedules import (
@@ -51,21 +52,21 @@ class RabiOscillationsMeasurement(BaseMeasurement):
         ) -> None:
             transmon = self.transmons[qubit]
             if qubit_state == 0:
-                duration = transmon.rxy.duration()
+                duration = transmon.rxy.duration
             else:
-                duration = transmon.r12.ef_duration()
+                duration = transmon.r12.ef_duration
             prepare_state(schedule, transmon, qubit_state)
             schedule.add(
                 DRAGPulse(
                     duration=duration,
-                    G_amp=point["mw_amplitudes"],
-                    D_amp=0,
-                    port=transmon.ports.microwave(),
+                    amplitude=point["mw_amplitudes"],
+                    beta=0,
+                    port=transmon.ports.microwave,
                     clock=get_drive_clock(qubit, qubit_state),
                     phase=0,
                 ),
             )
-            schedule.add(measure(qubit, acq_index=acq_index))
+            schedule.add(measure(qubit, coords={"acq_index": acq_index}))
 
         schedule = get_multiplexed_schedule(
             f"rabi_{qubit_state}{qubit_state + 1}_oscillations",
@@ -76,7 +77,7 @@ class RabiOscillationsMeasurement(BaseMeasurement):
         )
         if qubit_state == 0:
             for qubit, transmon in self.transmons.items():
-                frequency = transmon.clock_freqs.f01()
+                frequency = transmon.clock_freqs.f01
                 schedule.add_resource(ClockResource(name=f"{qubit}.01", freq=frequency))
         else:
             add_12_clocks(schedule, self.transmons)
@@ -103,25 +104,25 @@ class NRabiOscillationsMeasurement(BaseMeasurement):
         ) -> None:
             transmon = self.transmons[qubit]
             if qubit_state == 0:
-                duration = transmon.rxy.duration()
-                amplitude = transmon.rxy.amp180()
-                motzoi = transmon.rxy.motzoi()
+                duration = transmon.rxy.duration
+                amplitude = transmon.rxy.amp180
+                motzoi = transmon.rxy.motzoi
             else:
-                duration = transmon.r12.ef_duration()
-                amplitude = transmon.r12.ef_amp180()
-                motzoi = transmon.r12.ef_motzoi()
+                duration = transmon.r12.ef_duration
+                amplitude = transmon.r12.ef_amp180
+                motzoi = transmon.r12.ef_motzoi
             prepare_state(schedule, transmon, qubit_state)
             pulse = DRAGPulse(
                 duration=duration,
-                G_amp=amplitude + point["mw_amplitudes_sweep"],
-                D_amp=motzoi,
-                port=transmon.ports.microwave(),
+                amplitude=amplitude + point["mw_amplitudes_sweep"],
+                beta=convert_motzoi_to_beta(motzoi, duration),
+                port=transmon.ports.microwave,
                 clock=get_drive_clock(qubit, qubit_state),
                 phase=0,
             )
             for _ in range(2 * point["X_repetitions"]):
                 schedule.add(pulse)
-            schedule.add(measure(qubit, acq_index=acq_index))
+            schedule.add(measure(qubit, coords={"acq_index": acq_index}))
 
         schedule = get_multiplexed_schedule(
             "n_rabi_oscillations" if qubit_state == 0 else "n_rabi_12_oscillations",

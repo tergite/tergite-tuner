@@ -28,7 +28,6 @@ from tergite_tuner import (
     tune_device,
     tuner,
 )
-from tergite_tuner.backend import ExtendedTransmon
 from tergite_tuner.config.types import SpiConfig
 from tergite_tuner.lib.nodes import DEFAULT_NODE_SPECS
 from tergite_tuner.tests.utils.fixtures import get_fixture_path
@@ -64,7 +63,6 @@ def test_tune_device_calibrates_up_to_the_target_node(session_context, tmp_path)
         session_context, tmp_path, target_node=NodeEnum.RESONATOR_SPECTROSCOPY
     )
     with loaded_state(session, STATE_FILE):
-        ExtendedTransmon.close_all()
         returned_session, results = tune_device(session=session, refresh_session=False)
 
     assert returned_session is session
@@ -75,7 +73,6 @@ def test_tune_device_calibrates_up_to_the_target_node(session_context, tmp_path)
 def test_a_runs_results_file_seeds_a_later_session(session_context, tmp_path):
     session = _get_dummy_session(session_context, tmp_path)
     with loaded_state(session, STATE_FILE):
-        ExtendedTransmon.close_all()
         run_node(NodeEnum.RESONATOR_SPECTROSCOPY, session=session)
     [results_file] = tmp_path.glob("*-run/results.json")
 
@@ -94,7 +91,6 @@ def test_a_runs_results_file_seeds_a_later_session(session_context, tmp_path):
 def test_run_node_runs_only_that_node(session_context, tmp_path):
     session = _get_dummy_session(session_context, tmp_path)
     with loaded_state(session, STATE_FILE):
-        ExtendedTransmon.close_all()
         _, results = run_node(
             NodeEnum.RESONATOR_SPECTROSCOPY, session=session, refresh_session=False
         )
@@ -120,7 +116,6 @@ def test_run_node_uses_a_custom_node_spec(session_context, tmp_path):
         node_specs={NodeEnum.RESONATOR_SPECTROSCOPY: custom_spec},
     )
     with loaded_state(session, STATE_FILE):
-        ExtendedTransmon.close_all()
         run_node(
             NodeEnum.RESONATOR_SPECTROSCOPY, session=session, refresh_session=False
         )
@@ -147,7 +142,6 @@ def test_reanalyse_analyses_a_recorded_dataset(session_context, tmp_path):
         session_context, tmp_path, target_node=NodeEnum.RESONATOR_SPECTROSCOPY
     )
     with loaded_state(session, STATE_FILE):
-        ExtendedTransmon.close_all()
         returned_session, results = reanalyse(session=session, refresh_session=False)
 
         statuses = [
@@ -162,8 +156,6 @@ def test_reanalyse_analyses_a_recorded_dataset(session_context, tmp_path):
 
 def test_run_node_leaves_a_passed_in_cluster_open(session_context, tmp_path):
     session = _get_dummy_session(session_context, tmp_path)
-    # close_all closes every QCoDeS instrument, so it runs before the cluster opens
-    ExtendedTransmon.close_all()
     with loaded_state(session, STATE_FILE), open_dummy_cluster(session) as cluster:
         run_node(
             NodeEnum.RESONATOR_SPECTROSCOPY,
@@ -180,13 +172,12 @@ def test_run_node_runs_on_a_passed_in_quantum_device_and_sets_it_back(
     session_context, tmp_path
 ):
     session = _get_dummy_session(session_context, tmp_path)
-    ExtendedTransmon.close_all()
     with (
         loaded_state(session, STATE_FILE),
         open_host_device(session.qubits, session.couplers) as host_device,
     ):
-        q00 = host_device.get_element("q00")
-        q00.clock_freqs.readout(7e9)
+        q00 = host_device.elements["q00"]
+        q00.clock_freqs.readout = 7e9
 
         run_node(
             NodeEnum.RESONATOR_SPECTROSCOPY,
@@ -195,13 +186,12 @@ def test_run_node_runs_on_a_passed_in_quantum_device_and_sets_it_back(
             quantum_device=host_device,
         )
 
-        assert q00.clock_freqs.readout() == 7e9
-        assert Instrument.exist("q00")
+        assert q00.clock_freqs.readout == 7e9
 
     measured_device = json.loads(
         next(tmp_path.glob("**/resonator_spectroscopy.json")).read_text()
     )
-    assert measured_device["q00"]["data"]["clock_freqs"]["readout"] != 7e9
+    assert measured_device["q00"]["clock_freqs"]["readout"] != 7e9
 
 
 def test_tune_device_closes_its_own_cluster_when_a_node_raises(
@@ -215,7 +205,6 @@ def test_tune_device_closes_its_own_cluster_when_a_node_raises(
         session_context, tmp_path, target_node=NodeEnum.RESONATOR_SPECTROSCOPY
     )
     with loaded_state(session, STATE_FILE), pytest.raises(RuntimeError):
-        ExtendedTransmon.close_all()
         tune_device(session=session, refresh_session=False)
 
     assert not Instrument.exist(get_cluster_name(session))
@@ -226,7 +215,6 @@ def test_run_node_closes_its_spi_rack(session_context, tmp_path):
     session = _get_dummy_session(session_context, tmp_path, couplers=["q00_q01"])
     open_before = set(Instrument._all_instruments)
     with loaded_state(session, STATE_FILE):
-        ExtendedTransmon.close_all()
         run_node(
             NodeEnum.RESONATOR_SPECTROSCOPY, session=session, refresh_session=False
         )
@@ -250,7 +238,6 @@ def _get_dummy_session(session: SessionContext, data_dir, **updates) -> SessionC
 def test_run_node_logs_how_long_each_phase_took(session_context, tmp_path, caplog):
     session = _get_dummy_session(session_context, tmp_path)
     with loaded_state(session, STATE_FILE), caplog.at_level("INFO"):
-        ExtendedTransmon.close_all()
         run_node(
             NodeEnum.RESONATOR_SPECTROSCOPY, session=session, refresh_session=False
         )

@@ -52,7 +52,7 @@ class CZChevronMeasurement(BaseMeasurement):
 
         root = cz_schedule.add(IdlePulse(4e-9))
         for coupler, edge in self.couplers.items():
-            cz_amplitude = edge.cz.square_amp()
+            cz_amplitude = edge.cz.square_amp
             cz_durations = cz_duration_values[coupler]
             cz_frequency = cz_frequency_values[coupler]
             qubits = coupler.split(sep="_")
@@ -61,7 +61,7 @@ class CZChevronMeasurement(BaseMeasurement):
             cz_schedule.add(
                 SetClockFrequency(
                     clock=cz_clock,
-                    clock_freq_new=get_cz_clock_frequency(cz_frequency),
+                    frequency=get_cz_clock_frequency(cz_frequency),
                 ),
             )
 
@@ -78,7 +78,7 @@ class CZChevronMeasurement(BaseMeasurement):
                 flux_pulse = cz_schedule.add(
                     SoftSquarePulse(
                         duration=cz_duration,
-                        amp=cz_amplitude,
+                        amplitude=cz_amplitude,
                         port=cz_pulse_port,
                         clock=cz_clock,
                     ),

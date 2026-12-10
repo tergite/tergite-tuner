@@ -22,9 +22,13 @@ and use that to create an instance of the operation itself.
 
 import math
 
-from quantify_scheduler.operations import pulse_library
+from qblox_scheduler.operations import pulse_library
+from qblox_scheduler.schedules import TimeableSchedule
 
 from tergite_tuner.utils.logging import logger
+
+# DRAGPulse's nr_sigma when it is given no sigma: sigma = duration / (2 * nr_sigma)
+DRAG_NR_SIGMA = 4
 
 
 def composite_soft_square_pulse(  # pylint: disable=too-many-arguments
@@ -36,35 +40,32 @@ def composite_soft_square_pulse(  # pylint: disable=too-many-arguments
     virt_z_parent_qubit_clock: str,
     virt_z_child_qubit_phase: float,
     virt_z_child_qubit_clock: str,
-    reference_magnitude: pulse_library.ReferenceMagnitude | None = None,
-    t0: float = 0,
-) -> pulse_library.SoftSquarePulse:
-    """A CZ: a soft square pulse, with each qubit's clock shifted by its phase, in degrees, at the start.
-
-    ``reference_magnitude`` is unused; quantify-scheduler's pulse factories take it.
-    """
-    composite_pulse = pulse_library.IdlePulse(duration=4e-9)
-    composite_pulse.add_pulse(
+) -> TimeableSchedule:
+    """A CZ: a soft square pulse, with each qubit's clock shifted by its phase, in degrees, at the start."""
+    composite_pulse = TimeableSchedule(composite_soft_square_pulse.__name__)
+    start = composite_pulse.add(pulse_library.IdlePulse(duration=4e-9))
+    # an uncalibrated phase correction is NaN
+    parts = [
         pulse_library.SoftSquarePulse(
-            amp=square_amp,
+            amplitude=square_amp,
             duration=square_duration,
             port=square_port,
             clock=square_clock,
-            t0=t0,
-        )
-    )
-
-    # an uncalibrated phase correction is NaN
-    for phase, clock in (
-        (virt_z_parent_qubit_phase, virt_z_parent_qubit_clock),
-        (virt_z_child_qubit_phase, virt_z_child_qubit_clock),
-    ):
-        composite_pulse.add_pulse(
+        ),
+        *(
             pulse_library.ShiftClockPhase(
-                phase_shift=0 if math.isnan(phase) else phase, clock=clock, t0=t0
+                phase_shift=0 if math.isnan(phase) else phase, clock=clock
             )
-        )
-    composite_pulse.add_pulse(pulse_library.IdlePulse(4e-9))
+            for phase, clock in (
+                (virt_z_parent_qubit_phase, virt_z_parent_qubit_clock),
+                (virt_z_child_qubit_phase, virt_z_child_qubit_clock),
+            )
+        ),
+        pulse_library.IdlePulse(4e-9),
+    ]
+    # all parts start together, as quantify-scheduler's Operation.add_pulse placed them
+    for part in parts:
+        composite_pulse.add(part, ref_op=start, ref_pt="start")
 
     logger.info(f"{square_amp=}")
     logger.info(f"{square_duration=}")
@@ -72,5 +73,10 @@ def composite_soft_square_pulse(  # pylint: disable=too-many-arguments
     logger.info(f"{square_clock=}")
     logger.info(f"{virt_z_child_qubit_clock=}, {virt_z_child_qubit_phase=}")
     logger.info(f"{virt_z_parent_qubit_clock=}, {virt_z_parent_qubit_phase=}")
-
     return composite_pulse
+
+
+def convert_motzoi_to_beta(motzoi: float, duration: float) -> float:
+    """qblox-scheduler's DRAG ``beta`` for a motzoi, which is quantify-scheduler's ``D_amp``."""
+    # the derivative term scales as D_amp / sigma in quantify, beta / sigma**2 in qblox
+    return motzoi * duration / (2 * DRAG_NR_SIGMA)
