@@ -179,6 +179,22 @@ def test_cluster_config_load_example():
     assert raw["config_type"] == "QbloxHardwareCompilationConfig"
 
 
+def test_cluster_config_accepts_quantify_config_type(tmp_path, caplog):
+    pytest.importorskip("qblox_scheduler")
+    raw = json.loads(_CLUSTER_CONFIG_PATH.read_text())
+    raw["config_type"] = (
+        "quantify_scheduler.backends.qblox_backend.QbloxHardwareCompilationConfig"
+    )
+    sample = tmp_path / "cluster_config.json"
+    sample.write_text(json.dumps(raw))
+
+    with caplog.at_level("WARNING"):
+        configs = [load_config(ClusterConfig, sample) for _ in range(2)]
+
+    assert all(c.config_type == "QbloxHardwareCompilationConfig" for c in configs)
+    assert sum("deprecated" in r.getMessage() for r in caplog.records) == 1
+
+
 def test_cluster_config_rejects_invalid_payload(tmp_path):
     """A cluster config with a missing required field must fail validation."""
     pytest.importorskip("qblox_scheduler")
