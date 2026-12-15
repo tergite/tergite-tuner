@@ -7,6 +7,13 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Ignored the unset values of a session's `calibration`, which JSON holds as nulls: a run starting from such results replaced
+  the device config's values with them and failed when its readout compiled
+- Set `measure_2state_opt`'s durations and delay in `device_config.example.toml`; a device set up from it read two states with
+  quantify-scheduler's 300 ns defaults
+
 ## [2026.10.0] - 2026-12-02
 
 This is part of the tergite release v2026.10.0.
