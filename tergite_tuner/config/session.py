@@ -253,12 +253,12 @@ class SessionContext(BaseSettings):
     @field_validator("calibration", mode="before")
     @classmethod
     def load_calibration(cls, value: Any) -> Any:
-        """Reads results given as a JSON file or as ``CalibrationResults``."""
+        """Reads results given as a JSON file or as ``CalibrationResults``, without their unset values."""
         if isinstance(value, (str, Path)):
-            return json.loads(Path(value).read_text())
-        if isinstance(value, BaseModel):
-            return value.model_dump(exclude_none=True)
-        return value
+            value = json.loads(Path(value).read_text())
+        elif isinstance(value, BaseModel):
+            value = value.model_dump(by_alias=True)
+        return _remove_unset(value)
 
     @field_validator("target_node", mode="before")
     @classmethod
@@ -362,3 +362,10 @@ class SessionContext(BaseSettings):
                 if coupler in config.couplers
             },
         }
+
+
+def _remove_unset(value: Any) -> Any:
+    """``value`` without the ``None`` values of its mappings, however deep."""
+    if not isinstance(value, Mapping):
+        return value
+    return {key: _remove_unset(item) for key, item in value.items() if item is not None}

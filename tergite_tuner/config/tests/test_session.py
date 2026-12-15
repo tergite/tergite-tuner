@@ -33,6 +33,7 @@ from tergite_tuner.config.types import (
     SpiConfig,
     load_config,
 )
+from tergite_tuner.export import CalibrationResults
 from tergite_tuner.lib.nodes import (
     DEFAULT_IGNORED_NODES,
     DEFAULT_NODE_DAG_EDGES,
@@ -343,3 +344,32 @@ def test_session_from_env_reads_only_its_own_fields(monkeypatch, clean_environ):
     monkeypatch.setenv("SOME_API_TOKEN", "secret")
     session = SessionContext.from_env()
     assert "some_api_token" not in session.model_dump()
+
+
+@pytest.mark.parametrize("form", ["file", "dict", "results"])
+def test_unset_values_of_a_calibration_leave_the_device_configs(tmp_path, form):
+    transmon = {
+        "measure": {"pulse_amp": 0.02, "pulse_duration": None},
+        "t1_time": None,
+        "center|0>": (0.1, 0.2),
+    }
+    calibration = {"transmons": {"q06": transmon}}
+    if form == "results":
+        calibration = CalibrationResults.model_validate(calibration)
+    elif form == "file":
+        content = CalibrationResults.model_validate(calibration)
+        calibration = tmp_path / "results.json"
+        calibration.write_text(content.model_dump_json(by_alias=True))
+
+    session = SessionContext(
+        qubits=["q06"], device_config=_DEVICE_CONFIG, calibration=calibration
+    )
+
+    record = session.state.get_record("transmons", "q06")
+    expected = SessionContext(qubits=["q06"], device_config=_DEVICE_CONFIG)
+    assert record["measure"]["pulse_amp"] == 0.02
+    assert record["measure"]["pulse_duration"] == expected.state.read(
+        "transmons", "q06", "measure:pulse_duration"
+    )
+    assert "t1_time" not in record
+    assert tuple(record["center|0>"]) == (0.1, 0.2)
