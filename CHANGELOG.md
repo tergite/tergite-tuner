@@ -7,6 +7,10 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Published to Test PyPI when `SHOULD_PUBLISH_TO_STAGING` is set; the upload named an address where twine takes a repository's name, so it failed and stopped the release before PyPI
+
 ## [2026.10.0] - 2026-12-02
 
 This is part of the tergite release v2026.10.0.
