@@ -13,6 +13,7 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
   the device config's values with them and failed when its readout compiled
 - Set `measure_2state_opt`'s durations and delay in `device_config.example.toml`; a device set up from it read two states with
   quantify-scheduler's 300 ns defaults
+- Published to Test PyPI when `SHOULD_PUBLISH_TO_STAGING` is set; the upload named an address where twine takes a repository's name, so it failed and stopped the release before PyPI
 
 ## [2026.10.0] - 2026-12-02
 
