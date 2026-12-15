@@ -7,6 +7,8 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+## [2026.10.1] - 2026-12-15
+
 ### Fixed
 
 - Ignored the unset values of a session's `calibration`, which JSON holds as nulls: a run starting from such results replaced
