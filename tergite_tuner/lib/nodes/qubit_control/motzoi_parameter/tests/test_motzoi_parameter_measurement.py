@@ -15,17 +15,16 @@
 import numpy as np
 import pytest
 
-from tergite_tuner.backend import ExtendedTransmon, configure_device
+from tergite_tuner.backend import configure_device
 from tergite_tuner.lib.nodes.qubit_control.motzoi_parameter.node import MOTZOI_SPECS
 from tergite_tuner.utils.types.node_enum import NodeEnum
 
 
 @pytest.mark.usefixtures("seeded_state")
 def test_motzoi_12_drives_with_the_01_pulse_duration(session_context):
-    ExtendedTransmon.close_all()
     qubits = ["q13", "q14", "q15"]
     device = configure_device("motzoi", qubits, ["q13_q14"], session_context)
-    transmons = {qubit: device.get_element(qubit) for qubit in qubits}
+    transmons = {qubit: device.elements[qubit] for qubit in qubits}
 
     schedule = MOTZOI_SPECS[NodeEnum.MOTZOI_12_PARAMETER].get_schedule(
         transmons,
@@ -34,9 +33,8 @@ def test_motzoi_12_drives_with_the_01_pulse_duration(session_context):
     )
 
     durations = [
-        pulse["duration"]
+        operation["pulse_info"]["duration"]
         for operation in schedule.operations.values()
         if operation["name"] == "DRAGPulse"
-        for pulse in operation["pulse_info"]
     ]
     assert durations == pytest.approx([5.6e-8] * len(durations))

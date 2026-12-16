@@ -1,5 +1,4 @@
 # Violations that predate the style-guide test. Delete a line when you fix it; never add one.
-boolean: tergite_tuner/backend/transmon.py::_ExtendedDispersiveMeasurement.__init__(reset_clock_phase)
 boolean: tergite_tuner/config/session.py::SessionContext.ignore_spec
 boolean: tergite_tuner/config/session.py::SessionContext.save_plot
 boolean: tergite_tuner/config/session.py::SessionOptions.ignore_spec
@@ -81,13 +80,10 @@ private-helper-position: tergite_tuner/backend/spi.py::OperatingSystem
 private-helper-position: tergite_tuner/backend/spi.py::SpiDAC
 private-helper-position: tergite_tuner/config/session.py::SessionContext
 private-helper-position: tergite_tuner/config/session.py::SessionOptions
-type-hints: tergite_tuner/backend/device.py::close_device_resources
-type-hints: tergite_tuner/backend/edge.py::ExtendedCompositeSquareEdge.__init__
 type-hints: tergite_tuner/backend/spi.py::SpiDAC.close_spi_rack
 type-hints: tergite_tuner/backend/spi.py::SpiDAC.create_spi_dac
 type-hints: tergite_tuner/backend/spi.py::SpiDAC.ramp_current_serially
 type-hints: tergite_tuner/backend/spi.py::_find_and_validate_spi_port
-type-hints: tergite_tuner/backend/transmon.py::ExtendedTransmon.__init__
 type-hints: tergite_tuner/config/session.py::SessionContext.cast_target_node
 type-hints: tergite_tuner/export.py::generate_calib_seed_file
 type-hints: tergite_tuner/lib/base/measurement.py::BaseMeasurement.__init__

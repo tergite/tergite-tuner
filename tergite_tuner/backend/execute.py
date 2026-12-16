@@ -12,8 +12,9 @@
 # that they have been altered from the originals.
 
 
+import numpy as np
 import xarray
-from quantify_scheduler.instrument_coordinator.instrument_coordinator import (
+from qblox_scheduler.instrument_coordinator.instrument_coordinator import (
     CompiledSchedule,
     InstrumentCoordinator,
 )
@@ -30,4 +31,19 @@ def run_schedule(
     coordinator.wait_done(timeout_sec=timeout)
     acquisitions = coordinator.retrieve_acquisition()
     coordinator.stop()
-    return acquisitions
+    return get_flat_acquisitions(acquisitions)
+
+
+def get_flat_acquisitions(dataset: xarray.Dataset) -> xarray.Dataset:
+    """Each label's values in one dimension, ``acq_index`` fastest, then repetition.
+
+    The schedules tag each acquisition with an ``acq_index`` coordinate, and the
+    scheduler returns repetitions interleaved with it.
+    """
+    flat = xarray.Dataset()
+    for label in sorted(dataset.data_vars):
+        data = dataset[label]
+        keys = [data[c].values for c in ("acq_index", "repetition") if c in data.coords]
+        values = data.values.ravel()[np.lexsort(keys)] if keys else data.values.ravel()
+        flat[label] = xarray.DataArray(values)
+    return flat

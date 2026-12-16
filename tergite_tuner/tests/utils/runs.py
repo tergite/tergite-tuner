@@ -16,7 +16,6 @@ import networkx as nx
 import numpy as np
 
 from tergite_tuner import run_node
-from tergite_tuner.backend import ExtendedTransmon
 from tergite_tuner.config.session import SessionContext
 from tergite_tuner.config.types import SpiConfig
 from tergite_tuner.lib.nodes import DEFAULT_IGNORED_NODES, DEFAULT_NODE_DAG_EDGES
@@ -59,7 +58,6 @@ def run_dummy_node(
         set_drive_frequencies_from_device(session.state, session.device_config)
         # nodes' own dummy generators draw from numpy's global generator
         np.random.seed(0)
-        ExtendedTransmon.close_all()
         run_node(
             node,
             session=session,

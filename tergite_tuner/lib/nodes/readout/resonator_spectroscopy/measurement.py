@@ -19,7 +19,6 @@ from functools import partial
 import numpy as np
 
 from tergite_tuner.backend import (
-    BinMode,
     ClockResource,
     ExtendedTransmon,
     Schedule,
@@ -84,29 +83,28 @@ class ResonatorSpectroscopyMeasurement(BaseMeasurement):
     ) -> None:
         transmon = self.transmons[qubit]
         ro_clock = f"{qubit}.{READOUT_CLOCKS[qubit_state]}"
-        ro_port = transmon.ports.readout()
+        ro_port = transmon.ports.readout
         schedule.add(
-            SetClockFrequency(clock=ro_clock, clock_freq_new=point["ro_frequencies"])
+            SetClockFrequency(clock=ro_clock, frequency=point["ro_frequencies"])
         )
         prepare_state(schedule, transmon, qubit_state)
         ro_pulse = schedule.add(
             SquarePulse(
-                duration=transmon.measure.pulse_duration(),
-                amp=transmon.measure.pulse_amp(),
+                duration=transmon.measure.pulse_duration,
+                amplitude=transmon.measure.pulse_amp,
                 port=ro_port,
                 clock=ro_clock,
             ),
         )
         schedule.add(
             SSBIntegrationComplex(
-                duration=transmon.measure.integration_time(),
+                duration=transmon.measure.integration_time,
                 port=ro_port,
                 clock=ro_clock,
-                acq_index=acq_index,
+                coords={"acq_index": acq_index},
                 acq_channel=acq_channels[qubit],
-                bin_mode=BinMode.AVERAGE,
             ),
             ref_op=ro_pulse,
             ref_pt="start",
-            rel_time=transmon.measure.acq_delay(),
+            rel_time=transmon.measure.acq_delay,
         )

@@ -12,8 +12,36 @@
 
 """Schema for the ``cluster_config.json`` file."""
 
+from functools import cache
+from typing import Any
+
+from pydantic import model_validator
+
 from tergite_tuner.backend import QbloxHardwareCompilationConfig
+from tergite_tuner.utils.logging import logger
+
+CONFIG_TYPE = QbloxHardwareCompilationConfig.__name__
 
 
 class ClusterConfig(QbloxHardwareCompilationConfig):
-    """The qblox cluster's hardware compilation config, validated by quantify-scheduler."""
+    """The qblox cluster's hardware compilation config, validated by qblox-scheduler."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def replace_quantify_config_type(cls, data: Any) -> Any:
+        """Accepts quantify-scheduler's ``config_type``, the class's import path."""
+        if isinstance(data, dict):
+            config_type = str(data.get("config_type", ""))
+            if config_type.endswith(f".{CONFIG_TYPE}"):
+                _log_deprecated_config_type(config_type)
+                data = {**data, "config_type": CONFIG_TYPE}
+        return data
+
+
+@cache
+def _log_deprecated_config_type(config_type: str) -> None:
+    """Logs, once per name, that ``config_type`` is deprecated."""
+    logger.warning(
+        f"cluster_config 'config_type' {config_type!r} is deprecated;"
+        f" use {CONFIG_TYPE!r}"
+    )

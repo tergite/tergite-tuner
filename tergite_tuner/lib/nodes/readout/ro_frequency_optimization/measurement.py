@@ -40,28 +40,28 @@ class ROFrequencyOptimizationMeasurement(BaseMeasurement):
 
         this_qubit = transmon.name
         measure = transmon.measure
-        acq_cha = measure.acq_channel()
+        acq_cha = measure.acq_channel
         this_ro_clock = f"{this_qubit}." + self.ro_str
 
         ro_pulse = schedule.add(
             SquarePulse(
-                duration=measure.pulse_duration(),
-                amp=measure.pulse_amp(),
-                port=transmon.ports.readout(),
+                duration=measure.pulse_duration,
+                amplitude=measure.pulse_amp,
+                port=transmon.ports.readout,
                 clock=this_ro_clock,
             )
         )
         schedule.add(
             SSBIntegrationComplex(
-                duration=measure.integration_time(),
-                port=transmon.ports.readout(),
+                duration=measure.integration_time,
+                port=transmon.ports.readout,
                 clock=this_ro_clock,
-                acq_index=acq_index,
+                coords={"acq_index": acq_index},
                 acq_channel=acq_cha,
             ),
             ref_op=ro_pulse,
             ref_pt="start",
-            rel_time=measure.acq_delay(),
+            rel_time=measure.acq_delay,
         )
 
         schedule.add(Reset(this_qubit))
@@ -110,7 +110,7 @@ class ROFrequencyOptimizationMeasurement(BaseMeasurement):
             for acq_index, frequency in enumerate(frequencies):
                 schedule.add(
                     SetClockFrequency(
-                        clock=f"{qubit}.{self.ro_str}", clock_freq_new=frequency
+                        clock=f"{qubit}.{self.ro_str}", frequency=frequency
                     ),
                 )
                 for state in qubit_states[qubit]:

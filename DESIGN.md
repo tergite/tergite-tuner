@@ -19,10 +19,11 @@ GUI or dataset browser.
 | Nodes | `tergite_tuner/lib/nodes/` | one package per calibration experiment |
 | Node machinery | `tergite_tuner/lib/spec.py`, `lib/run.py` | a node as a `NodeSpec`, and running one: sweep, measure, build the dataset, analyse, plot, store |
 | Device state | `tergite_tuner/state.py`, `storage/fs/` | `DeviceState`: the device's parameters and calibration statuses; `fs/` writes each node's dataset |
-| Backend | `tergite_tuner/backend/` | everything from quantify-scheduler and qblox-instruments: operations, the device model, compiling and running schedules, and `Hardware` (the cluster and the SPI rack) |
+| Backend | `tergite_tuner/backend/` | everything from qblox-scheduler and qblox-instruments: operations, the device model, compiling and running schedules, and `Hardware` (the cluster and the SPI rack) |
 
-It depends on quantify-scheduler 0.22 and qblox-instruments 0.14, as tergite-backend does. The
-move to qblox-scheduler 1.0 is on the `feature/qblox-scheduler` branch.
+It depends on qblox-scheduler 1.0.0b6 and qblox-instruments 1.3, as bragi-quantum does, so
+tergite-backend can install both. 1.0.0 moved the transmon device elements to
+qblox-applications, which is not on PyPI.
 
 ## A calibration run
 
@@ -89,7 +90,7 @@ tergite_tuner/
 ├── tuner.py               tune_device, run_node, reanalyse; NodeManager
 ├── export.py              read_result, generate_calib_seed_file, CalibrationResults
 ├── exc.py                 TunerError and its subclasses
-├── backend/               the only package that imports quantify-scheduler and qblox-instruments
+├── backend/               the only package that imports qblox-scheduler and qblox-instruments
 ├── config/
 │   ├── session.py         SessionContext, SessionOptions
 │   └── types/             DeviceConfig, NodeConfig, SpiConfig, ClusterConfig
@@ -132,6 +133,6 @@ the run's folder, and nothing else in `data_dir`.
 
 A run is configured by `SessionContext` fields (from `.env`, the environment or keyword
 arguments) and four files: the chip (`device_config.toml`), per-node overrides
-(`node_config.toml`), the SPI rack's wiring (`spi_config.toml`) and quantify-scheduler's
+(`node_config.toml`), the SPI rack's wiring (`spi_config.toml`) and qblox-scheduler's
 hardware config (`cluster_config.json`). Each file can also be passed as an object. See
 [docs/configuration.md](docs/configuration.md).

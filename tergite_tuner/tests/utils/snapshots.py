@@ -65,8 +65,14 @@ def to_plain(value: Any) -> Any:
         return float(value)
     if isinstance(value, (complex, np.complexfloating)):
         return [float(value.real), float(value.imag)]
+    if _is_variable(value):
+        # a loop's variable, named at random by each compilation
+        return "variable"
     if isinstance(value, Mapping):
-        return {str(key): to_plain(item) for key, item in value.items()}
+        return {
+            to_plain(key) if _is_variable(key) else str(key): to_plain(item)
+            for key, item in value.items()
+        }
     if isinstance(value, np.ndarray):
         return to_plain(value.tolist())
     if isinstance(value, (list, tuple, range)):
@@ -280,9 +286,17 @@ def _iterate_events(operation: Any, start: float) -> Iterator[dict[str, Any]]:
         yield from _iterate_events(operation.body, start)
         return
     for kind in ("pulse_info", "acquisition_info"):
-        for info in operation.data.get(kind) or []:
-            event = {key: to_plain(value) for key, value in info.items() if key != "t0"}
-            yield {"kind": kind, **event, "t": start + info["t0"]}
+        infos = operation.data.get(kind) or []
+        # quantify-scheduler lists an operation's pulses, qblox-scheduler holds its one
+        for info in [infos] if isinstance(infos, Mapping) else infos:
+            event = {
+                key: to_plain(value)
+                for key, value in info.items()
+                if key not in ("t0", "coords")
+            }
+            # qblox-scheduler's acquisitions carry their acq_index among their coords
+            coords = to_plain(info.get("coords") or {})
+            yield {"kind": kind, **event, **coords, "t": start + info["t0"]}
 
 
 def _find_clock_differences(
@@ -356,3 +370,7 @@ def _find_row_differences(
             )
             differences.append(f"{label}: {name} differs in {len(rows)} rows ({shown})")
     return differences
+
+
+def _is_variable(value: Any) -> bool:
+    return type(value).__name__ == "Variable"

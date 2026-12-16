@@ -25,7 +25,6 @@ from tergite_tuner.backend import (
     BinMode,
     ExtendedTransmon,
     IdlePulse,
-    Loop,
     Measure_RO_3state_Opt,
     Reset,
     Rxy,
@@ -118,7 +117,9 @@ class RandomizedBenchmarkingMeasurement(BaseMeasurement):
 
         shot.add(
             Measure_RO_3state_Opt(
-                this_qubit, acq_index=acq_index, bin_mode=BinMode.APPEND
+                this_qubit,
+                coords={"acq_index": acq_index},
+                bin_mode=BinMode.APPEND,
             ),
         )
 
@@ -132,7 +133,7 @@ class RandomizedBenchmarkingMeasurement(BaseMeasurement):
         interleave_gate: dict[str, str],
         multiplexing: Literal["parallel", "one_by_one"] = "parallel",
     ) -> Schedule:
-        schedule = Schedule("randomized_benchmarking", repetitions=1)
+        schedule = Schedule("randomized_benchmarking", repetitions=loop_repetitions)
 
         rb_shot_schedule = self.rb_shot(
             seeds,
@@ -141,6 +142,6 @@ class RandomizedBenchmarkingMeasurement(BaseMeasurement):
             multiplexing=multiplexing,
         )
 
-        schedule.add(rb_shot_schedule, control_flow=Loop(loop_repetitions))
+        schedule.add(rb_shot_schedule)
         schedule.add(IdlePulse(20e-9))
         return schedule

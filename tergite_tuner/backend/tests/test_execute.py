@@ -12,8 +12,15 @@
 
 
 import pytest
+import xarray
 
-from tergite_tuner.backend.execute import run_schedule
+from tergite_tuner.backend.execute import get_flat_acquisitions, run_schedule
+
+# as the scheduler returns them: repetitions interleaved with acq_index along one dimension
+ACQUISITIONS = xarray.Dataset(
+    {0: ("acq", [10, 20, 11, 21])},
+    coords={"acq_index": ("acq", [0, 0, 1, 1]), "repetition": ("acq", [0, 1, 0, 1])},
+)
 
 
 class _Coordinator:
@@ -32,7 +39,7 @@ class _Coordinator:
         self.waited = timeout_sec
 
     def retrieve_acquisition(self):
-        return "acquisitions"
+        return ACQUISITIONS
 
     def stop(self):
         pass
@@ -46,7 +53,13 @@ def test_an_instrument_error_reaches_the_caller():
 
 def test_run_schedule_waits_at_most_the_timeout_and_returns_the_acquisitions():
     coordinator = _Coordinator()
-    assert run_schedule(coordinator, compiled_schedule=None, timeout=12.5) == (
-        "acquisitions"
+    acquisitions = run_schedule(coordinator, compiled_schedule=None, timeout=12.5)
+    assert (
+        acquisitions[0].values.tolist()
+        == get_flat_acquisitions(ACQUISITIONS)[0].values.tolist()
     )
     assert coordinator.waited == 12.5
+
+
+def test_acquisitions_flatten_acq_index_fastest_then_repetition():
+    assert get_flat_acquisitions(ACQUISITIONS)[0].values.tolist() == [10, 11, 20, 21]

@@ -108,10 +108,10 @@ def get_node_schedule(
     session: "SessionContext | None" = None,
 ) -> Schedule:
     """The node's schedule over ``sweeps`` on ``device``'s elements, with its keywords, uncompiled."""
-    transmons = {qubit: device.get_element(qubit) for qubit in device.elements()}
+    transmons = dict(device.elements)
     keywords = dict(spec.schedule_keywords)
     if spec.element == "coupler":
-        keywords["edges"] = {edge: device.get_edge(edge) for edge in device.edges()}
+        keywords["edges"] = dict(device.edges)
     if spec.get_schedule_keywords is not None:
         keywords |= spec.get_schedule_keywords(session)
     if spec.loops is not None:
@@ -159,7 +159,7 @@ def measure(
                 point_sweeps | external_point,
                 sweeps,
                 session,
-                list(device.elements()),
+                list(device.elements),
                 (index, len(runs)),
             )
             point_dataset = _add_point_dimensions(
@@ -262,15 +262,20 @@ def analyse_node(
     """Analyses the node's saved dataset in ``data_path`` and writes the fits into the session's state."""
     data_path = Path(data_path)
     start = time.perf_counter()
-    dataset = load_dataset(spec.name.value, data_path)
-    if spec.element == "coupler":
-        s21s = get_coupler_datasets(dataset, spec.name.value)
-    else:
-        s21s = get_element_s21s(dataset)
-    fits = get_fits(spec, s21s, session)
-    logger.info(f"Analysed {spec.name.value} in {time.perf_counter() - start:.2f} s")
-    if should_save_plot:
-        plot_elements(spec, s21s, fits, data_path, session)
+    # the xarray qblox-scheduler pins drops attributes in arithmetic, and the plots
+    # label their axes from them
+    with xr.set_options(keep_attrs=True):
+        dataset = load_dataset(spec.name.value, data_path)
+        if spec.element == "coupler":
+            s21s = get_coupler_datasets(dataset, spec.name.value)
+        else:
+            s21s = get_element_s21s(dataset)
+        fits = get_fits(spec, s21s, session)
+        logger.info(
+            f"Analysed {spec.name.value} in {time.perf_counter() - start:.2f} s"
+        )
+        if should_save_plot:
+            plot_elements(spec, s21s, fits, data_path, session)
     store_fits(spec, fits, session)
     return fits
 

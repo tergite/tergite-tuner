@@ -14,7 +14,7 @@
 import numpy as np
 import pytest
 
-from tergite_tuner.backend import ExtendedTransmon, configure_device
+from tergite_tuner.backend import configure_device
 from tergite_tuner.lib.nodes.readout.ro_amplitude_optimization.node import (
     RO_AMPLITUDE_SPECS,
 )
@@ -23,13 +23,12 @@ from tergite_tuner.utils.types.node_enum import NodeEnum
 
 @pytest.mark.usefixtures("seeded_state")
 def test_each_qubit_gets_its_own_12_pulse_duration(session_context):
-    ExtendedTransmon.close_all()
     qubits = ["q13", "q14", "q15"]
     durations = {"q13": 40e-9, "q14": 60e-9, "q15": 80e-9}
     device = configure_device("ro", qubits, ["q13_q14"], session_context)
-    transmons = {qubit: device.get_element(qubit) for qubit in qubits}
+    transmons = {qubit: device.elements[qubit] for qubit in qubits}
     for qubit, duration in durations.items():
-        transmons[qubit].r12.ef_duration(duration)
+        transmons[qubit].r12.ef_duration = duration
     spec = RO_AMPLITUDE_SPECS[NodeEnum.RO_AMPLITUDE_THREE_STATE_OPTIMIZATION]
 
     schedule = spec.get_schedule(
@@ -40,11 +39,10 @@ def test_each_qubit_gets_its_own_12_pulse_duration(session_context):
     )
 
     pulse_durations = {
-        pulse["port"].split(":")[0]: pulse["duration"]
-        for operation in schedule.operations.values()
-        if operation["name"] == "LoopOperation"
-        for shot in operation["control_flow_info"]["body"].operations.values()
-        if shot["name"] == "DRAGPulse"
-        for pulse in shot["pulse_info"]
+        pulse["pulse_info"]["port"].split(":")[0]: pulse["pulse_info"]["duration"]
+        for shot in schedule.operations.values()
+        if hasattr(shot, "operations")
+        for pulse in shot.operations.values()
+        if pulse["name"] == "DRAGPulse"
     }
     assert pulse_durations == pytest.approx(durations)

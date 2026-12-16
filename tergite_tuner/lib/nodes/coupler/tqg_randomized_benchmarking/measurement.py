@@ -127,7 +127,7 @@ class CZRBMeasurement(BaseMeasurement):
             schedule: The schedule to add resources to
             coupler: Name identifier for the coupler
         """
-        add_cz_clock(schedule, coupler, self.couplers[coupler].clock_freqs.cz_freq())
+        add_cz_clock(schedule, coupler, self.couplers[coupler].clock_freqs.cz_freq)
 
     def ro_shot(
         self,
@@ -149,7 +149,7 @@ class CZRBMeasurement(BaseMeasurement):
             coupler_dict[coupler]["control_qubit"],
             coupler_dict[coupler]["target_qubit"],
         )
-        self.rxy_duration = self.transmons[qubits[0]].rxy.duration()
+        self.rxy_duration = self.transmons[qubits[0]].rxy.duration
 
         # the common reference, so the qubits can be operated in parallel
         shot.add(Reset(*qubits), label="Start")

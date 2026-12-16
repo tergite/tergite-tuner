@@ -17,7 +17,6 @@ Module containing a schedule class for punchout (readout amplitude) calibration.
 import numpy as np
 
 from tergite_tuner.backend import (
-    BinMode,
     ClockResource,
     Schedule,
     SetClockFrequency,
@@ -47,14 +46,14 @@ class PunchoutMeasurement(BaseMeasurement):
         ) -> None:
             transmon = self.transmons[qubit]
             clock = f"{qubit}.ro"
-            ro_port = transmon.ports.readout()
+            ro_port = transmon.ports.readout
             schedule.add(
-                SetClockFrequency(clock=clock, clock_freq_new=point["ro_frequencies"]),
+                SetClockFrequency(clock=clock, frequency=point["ro_frequencies"]),
             )
             schedule.add(
                 SquarePulse(
-                    duration=transmon.measure.pulse_duration(),
-                    amp=point["ro_amplitudes"],
+                    duration=transmon.measure.pulse_duration,
+                    amplitude=point["ro_amplitudes"],
                     port=ro_port,
                     clock=clock,
                 ),
@@ -62,15 +61,14 @@ class PunchoutMeasurement(BaseMeasurement):
             )
             schedule.add(
                 SSBIntegrationComplex(
-                    duration=transmon.measure.integration_time(),
+                    duration=transmon.measure.integration_time,
                     port=ro_port,
                     clock=clock,
-                    acq_index=acq_index,
+                    coords={"acq_index": acq_index},
                     acq_channel=acq_channels[qubit],
-                    bin_mode=BinMode.AVERAGE,
                 ),
                 ref_pt="start",
-                rel_time=transmon.measure.acq_delay(),
+                rel_time=transmon.measure.acq_delay,
                 label=f"acquisition_{qubit}_{acq_index}",
             )
 

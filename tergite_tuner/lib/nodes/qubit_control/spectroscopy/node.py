@@ -38,7 +38,8 @@ FREQUENCY_FIELDS = ("clock_freqs:f01", "clock_freqs:f12")
 AMPLITUDE_FIELDS = ("spec:spec_ampl_optimal", "spec:spec_ampl_12_optimal")
 AMPLITUDES = (np.linspace(1e-3, 8e-3, 5), np.linspace(6e-3, 3e-2, 3))
 BRING_UP_AMPLITUDES = np.linspace(8e-3, 8e-2, 2)
-BRING_UP_WIDTH, BRING_UP_POINTS = 500e6, 821
+# 821 points, about 17 Q1ASM instructions each, went over the readout sequencer's 12288
+BRING_UP_WIDTH, BRING_UP_POINTS = 500e6, 701
 VNA_FIELDS = ("VNA_f01_frequency", "VNA_f12_frequency")
 
 peak = LorentzianModel()

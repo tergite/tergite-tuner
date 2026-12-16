@@ -14,8 +14,8 @@ from contextlib import contextmanager
 
 import pytest
 from qblox_instruments import Cluster
+from qblox_scheduler.instrument_coordinator import InstrumentCoordinator
 from qcodes.instrument import Instrument
-from quantify_scheduler.instrument_coordinator import InstrumentCoordinator
 
 from tergite_tuner.backend import Hardware
 from tergite_tuner.exc import ClusterUnreachableError, InstrumentNameTakenError
@@ -99,7 +99,7 @@ def test_a_taken_cluster_name_raises_and_leaves_its_holder_open(session_context)
 
 
 def test_a_taken_coordinator_name_raises_and_closes_the_owned_cluster(session_context):
-    other = InstrumentCoordinator("lab_ic")
+    other = InstrumentCoordinator("lab_ic", add_default_generic_icc=False)
     try:
         with pytest.raises(InstrumentNameTakenError):
             Hardware(session_context)

@@ -18,14 +18,17 @@ from tergite_tuner.backend import (
     ClockResource,
     ExtendedTransmon,
     IdlePulse,
-    LoopOperation,
     Reset,
     Schedule,
     SquarePulse,
     SSBIntegrationComplex,
 )
 from tergite_tuner.lib.base.measurement import BaseMeasurement
-from tergite_tuner.lib.utils.schedules import add_12_clocks, prepare_state
+from tergite_tuner.lib.utils.schedules import (
+    add_12_clocks,
+    get_repeated_schedule,
+    prepare_state,
+)
 
 
 class ROAmplitudeOptimizationMeasurement(BaseMeasurement):
@@ -69,9 +72,9 @@ class ROAmplitudeOptimizationMeasurement(BaseMeasurement):
         for qubit, transmon in self.transmons.items():
             clocks = transmon.extended_clock_freqs
             frequency = (
-                clocks.readout_2state_opt()
+                clocks.readout_2state_opt
                 if qubit_state == 1
-                else clocks.readout_3state_opt()
+                else clocks.readout_3state_opt
             )
             shot.add_resource(ClockResource(name=f"{qubit}.{suffix}", freq=frequency))
         if qubit_state == 2:
@@ -89,17 +92,17 @@ class ROAmplitudeOptimizationMeasurement(BaseMeasurement):
     ) -> None:
         """Prepares ``level`` and reads it out at ``amplitude`` into ``acquisition``'s index and channel."""
         if level == 0:
-            preparation = shot.add(IdlePulse(transmon.rxy.duration()))
+            preparation = shot.add(IdlePulse(transmon.rxy.duration))
         elif level in (1, 2):
             preparation = prepare_state(shot, transmon, level)
         else:
             raise ValueError("State Input Error")
         acq_index, acq_channel = acquisition
-        port = transmon.ports.readout()
+        port = transmon.ports.readout
         ro_pulse = shot.add(
             SquarePulse(
-                duration=transmon.measure.pulse_duration(),
-                amp=amplitude,
+                duration=transmon.measure.pulse_duration,
+                amplitude=amplitude,
                 port=port,
                 clock=clock,
             ),
@@ -107,16 +110,16 @@ class ROAmplitudeOptimizationMeasurement(BaseMeasurement):
         )
         shot.add(
             SSBIntegrationComplex(
-                duration=transmon.measure.integration_time(),
+                duration=transmon.measure.integration_time,
                 port=port,
                 clock=clock,
-                acq_index=acq_index,
+                coords={"acq_index": acq_index},
                 acq_channel=acq_channel,
                 bin_mode=BinMode.APPEND,
             ),
             ref_op=ro_pulse,
             ref_pt="start",
-            rel_time=transmon.measure.acq_delay(),
+            rel_time=transmon.measure.acq_delay,
         )
 
     def schedule_function(
@@ -126,10 +129,9 @@ class ROAmplitudeOptimizationMeasurement(BaseMeasurement):
         loop_repetitions: int,
         qubit_state: int = 1,
     ) -> Schedule:
-        schedule = Schedule("RO_amplitude_optimization", repetitions=1)
-        ro_shot_schedule = self.ro_shot(ro_amplitudes, qubit_states, qubit_state)
-
-        schedule.add(IdlePulse(8e-9))
-        schedule.add(LoopOperation(body=ro_shot_schedule, repetitions=loop_repetitions))
-        schedule.add(IdlePulse(8e-9))
-        return schedule
+        return get_repeated_schedule(
+            "RO_amplitude_optimization",
+            self.ro_shot(ro_amplitudes, qubit_states, qubit_state),
+            loop_repetitions,
+            padding=8e-9,
+        )

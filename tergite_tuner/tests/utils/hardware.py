@@ -48,16 +48,10 @@ def get_cluster_name(session):
 
 @contextmanager
 def open_host_device(qubits, couplers, transmon_type=ExtendedTransmon):
-    """A quantum device of the qubits and couplers, built as a caller would; closed on exit."""
+    """A quantum device of the qubits and couplers, built as a caller would."""
     device = QuantumDevice("host")
-    transmons = [transmon_type(qubit) for qubit in qubits]
-    edges = [ExtendedCompositeSquareEdge(*coupler.split("_")) for coupler in couplers]
-    for transmon in transmons:
-        device.add_element(transmon)
-    for edge in edges:
-        device.add_edge(edge)
-    try:
-        yield device
-    finally:
-        for instrument in [*edges, *transmons, device]:
-            instrument.close()
+    for qubit in qubits:
+        device.add_element(transmon_type(qubit))
+    for coupler in couplers:
+        device.add_edge(ExtendedCompositeSquareEdge(*coupler.split("_")))
+    yield device

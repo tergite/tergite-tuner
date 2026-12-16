@@ -14,7 +14,7 @@
 
 import numpy as np
 
-from tergite_tuner.backend import ExtendedTransmon, configure_device
+from tergite_tuner.backend import configure_device
 from tergite_tuner.lib.nodes.characterization.randomized_benchmarking.measurement import (
     RandomizedBenchmarkingMeasurement,
 )
@@ -31,12 +31,11 @@ def test_align_cliffords(session_context, node_data_dir):
     """
     state_file = node_data_dir / _STATE_FILENAME
     with loaded_state(session_context, state_file):
-        ExtendedTransmon.close_all()  # ensure no other transmon objects are instantiated
         qubits = ["q11", "q12", "q13", "q14", "q15"]
         couplers = ["q14_q15"]
 
         device = configure_device("rb", qubits, couplers, session_context)
-        transmons_dict = {qubit: device.get_element(qubit) for qubit in qubits}
+        transmons_dict = {qubit: device.elements[qubit] for qubit in qubits}
         measurement_class = RandomizedBenchmarkingMeasurement(transmons=transmons_dict)
 
         schedule_keywords = {"loop_repetitions": 2}
@@ -54,11 +53,7 @@ def test_align_cliffords(session_context, node_data_dir):
             **samplespace, **outer_samplespace, **schedule_keywords
         )
 
-        for op_id, operation in schedule.data["operation_dict"].items():
-            if operation["name"] == "LoopOperation":
-                loop_id = op_id
-                break
-        shot = schedule.data["operation_dict"][loop_id]["control_flow_info"]["body"]
+        shot = _get_shot(schedule)
 
         for qubit in qubits:
             assert f"root_{qubit}" in shot.schedulables
@@ -69,11 +64,16 @@ def test_align_cliffords(session_context, node_data_dir):
             **samplespace, **outer_samplespace, **schedule_keywords
         )
 
-        for op_id, operation in schedule.data["operation_dict"].items():
-            if operation["name"] == "LoopOperation":
-                loop_id = op_id
-                break
-        shot = schedule.data["operation_dict"][loop_id]["control_flow_info"]["body"]
+        shot = _get_shot(schedule)
 
         for qubit in qubits:
             assert not f"root_{qubit}" in shot.schedulables
+
+
+def _get_shot(schedule):
+    """The shot schedule the RB schedule repeats."""
+    return next(
+        operation
+        for operation in schedule.data["operation_dict"].values()
+        if hasattr(operation, "schedulables")
+    )

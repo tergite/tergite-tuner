@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 import xarray as xr
 
-from tergite_tuner.backend import CompiledSchedule, ExtendedTransmon, configure_device
+from tergite_tuner.backend import CompiledSchedule, configure_device
 from tergite_tuner.lib import run
 from tergite_tuner.lib.nodes import (
     DEFAULT_NODE_SPECS,
@@ -177,7 +177,6 @@ def get_compiler(
     node_name: str, session: "SessionContext"
 ) -> Callable[[], CompiledSchedule]:
     """Compiles a default node over its first samplespace point on q00 and q01, its device already built."""
-    ExtendedTransmon.close_all()
     spec = DEFAULT_NODE_SPECS[NodeEnum(node_name)]
     device = configure_device(node_name, TEST_QUBITS, TEST_COUPLERS, session)
     sweeps = _get_first_point_sweeps(spec, session)
@@ -188,7 +187,6 @@ def get_dataset_builder(
     node_name: str, session: "SessionContext"
 ) -> Callable[[], xr.Dataset]:
     """Builds a default node's dataset from its dummy acquisitions, generated beforehand."""
-    ExtendedTransmon.close_all()
     spec = DEFAULT_NODE_SPECS[NodeEnum(node_name)]
     sweeps = _get_default_sweeps(spec, session)
     raw_dataset = run.get_dummy_dataset(
@@ -218,28 +216,30 @@ def get_analyser(
     )
 
     def analyse() -> dict[str, Result]:
-        dataset = load_dataset(node_name, data_path)
-        if spec.element == "coupler":
-            s21s = run.get_coupler_datasets(dataset, node_name)
-        else:
-            s21s = run.get_element_s21s(dataset)
-        fits = {
-            element: spec.analyse(
-                s21,
-                session,
-                **(
-                    golden_case.analysis_keywords.get(element)
-                    or run.get_analysis_keywords(spec, element, session)
-                ),
-            )
-            for element, s21 in s21s.items()
-        }
-        if should_save_plot:
-            run.plot_elements(spec, s21s, fits, data_path, session)
-        return {
-            element: _to_qoi(spec, element_fits)
-            for element, element_fits in fits.items()
-        }
+        # as run.analyse_node does
+        with xr.set_options(keep_attrs=True):
+            dataset = load_dataset(node_name, data_path)
+            if spec.element == "coupler":
+                s21s = run.get_coupler_datasets(dataset, node_name)
+            else:
+                s21s = run.get_element_s21s(dataset)
+            fits = {
+                element: spec.analyse(
+                    s21,
+                    session,
+                    **(
+                        golden_case.analysis_keywords.get(element)
+                        or run.get_analysis_keywords(spec, element, session)
+                    ),
+                )
+                for element, s21 in s21s.items()
+            }
+            if should_save_plot:
+                run.plot_elements(spec, s21s, fits, data_path, session)
+            return {
+                element: _to_qoi(spec, element_fits)
+                for element, element_fits in fits.items()
+            }
 
     return analyse
 

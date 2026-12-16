@@ -7,6 +7,12 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+## [2026.12.0] - 2026-12-16
+
+### Changed
+
+- [BREAKING] Moved from quantify-scheduler 0.22 to qblox-scheduler 1.0.0b6 and qblox-instruments 1.3, as bragi-quantum uses; a `quantum_device` passed in must now hold qblox-scheduler elements, and qubit bring-up spectroscopy sweeps 701 points instead of 821. On Linux, importing the tuner needs `libGL` (`libgl1` on Debian), which qblox-scheduler loads
+
 ## [2026.10.1] - 2026-12-15
 
 ### Fixed

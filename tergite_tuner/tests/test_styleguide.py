@@ -226,7 +226,6 @@ FORBIDDEN_IMPORTS = {
 }
 # each package that may import these, and only it
 CONFINED_IMPORTS = {
-    "quantify_scheduler": "tergite_tuner/backend/",
     "qblox_scheduler": "tergite_tuner/backend/",
     "qblox_instruments": "tergite_tuner/backend/",
 }

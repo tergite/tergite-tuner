@@ -15,7 +15,7 @@
 import numpy as np
 import pytest
 
-from tergite_tuner.backend import ExtendedTransmon, configure_device
+from tergite_tuner.backend import configure_device
 from tergite_tuner.lib.nodes.readout.ro_frequency_optimization.node import (
     RO_FREQUENCY_SPECS,
 )
@@ -24,10 +24,9 @@ from tergite_tuner.utils.types.node_enum import NodeEnum
 
 @pytest.mark.usefixtures("seeded_state")
 def test_three_states_are_prepared_with_the_ef_pulse(session_context):
-    ExtendedTransmon.close_all()
     qubits = ["q13", "q14", "q15"]
     device = configure_device("ro", qubits, ["q13_q14"], session_context)
-    transmons = {qubit: device.get_element(qubit) for qubit in qubits}
+    transmons = {qubit: device.elements[qubit] for qubit in qubits}
     spec = RO_FREQUENCY_SPECS[NodeEnum.RO_FREQUENCY_THREE_STATE_OPTIMIZATION]
 
     schedule = spec.get_schedule(
@@ -37,9 +36,8 @@ def test_three_states_are_prepared_with_the_ef_pulse(session_context):
     )
 
     durations = [
-        pulse["duration"]
+        operation["pulse_info"]["duration"]
         for operation in schedule.operations.values()
         if operation["name"] == "DRAGPulse"
-        for pulse in operation["pulse_info"]
     ]
     assert durations == pytest.approx([7.6e-8] * len(durations))

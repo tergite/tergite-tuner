@@ -12,16 +12,15 @@
 
 import time
 
-from quantify_scheduler import Schedule
-from quantify_scheduler.backends import SerialCompiler
-from quantify_scheduler.backends.qblox import constants
-from quantify_scheduler.device_under_test.quantum_device import QuantumDevice
-from quantify_scheduler.schedules.schedule import CompiledSchedule
+from qblox_scheduler import QuantumDevice, Schedule
+from qblox_scheduler.backends import SerialCompiler
+from qblox_scheduler.backends.qblox import constants
+from qblox_scheduler.schedules.schedule import CompiledSchedule
 
 from tergite_tuner.utils.logging import logger
 
 # Schedules lasting minutes (punchout: 264 s) build up float error in their absolute
-# times beyond quantify's default tolerance of 1.1e-3 ns, and fail to compile.
+# times beyond the scheduler's default tolerance of 1.1e-3 ns, and fail to compile.
 GRID_TIME_TOLERANCE_NS = 5e-2
 
 

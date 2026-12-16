@@ -87,7 +87,7 @@ class PurityBenchmarkingMeasurement(BaseMeasurement):
             schedule.add(H(qubit))
         elif basis == "Y":
             schedule.add(X90(qubit))
-        schedule.add(Measure(qubit, acq_index=acq_index))
+        schedule.add(Measure(qubit, coords={"acq_index": acq_index}))
         schedule.add(Reset(qubit))
 
     def _add_calibration_points(
@@ -97,5 +97,5 @@ class PurityBenchmarkingMeasurement(BaseMeasurement):
         schedule.add(Reset(qubit))
         for state in (0, 1, 2):
             prepare_state(schedule, self.transmons[qubit], state)
-            schedule.add(Measure(qubit, acq_index=acq_index + state))
+            schedule.add(Measure(qubit, coords={"acq_index": acq_index + state}))
             schedule.add(Reset(qubit))

@@ -85,8 +85,8 @@ uv run pytest tergite_tuner -n 4
   covers `read_result` and the seed file.
 - `test_tune_up.py` runs every default node in dummy mode, end to end; it is marked `slow`.
 - A test's device state is JSON in the shape of `results.json`.
-- A test that changes module state resets it: call `ExtendedTransmon.close_all()` before building a device,
-  and restore a matplotlib backend you change.
+- A test that changes module state resets it: close the QCoDeS instruments it opens, and restore a
+  matplotlib backend you change.
 
 ### Goldens
 

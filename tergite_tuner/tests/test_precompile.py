@@ -11,7 +11,7 @@
 # that they have been altered from the originals.
 
 
-from quantify_scheduler.backends.qblox import constants as qblox_constants
+from qblox_scheduler.backends.qblox import constants as qblox_constants
 
 from tergite_tuner.tests.utils.fixtures import get_fixture_path
 from tergite_tuner.tests.utils.goldens import get_compiler

@@ -59,7 +59,7 @@ class CZParametrizationMeasurement(BaseMeasurement):
 
             # unpack static parameters
             this_edge = self.couplers[coupler]
-            cz_half_duration = this_edge.cz.half_square_duration()
+            cz_half_duration = this_edge.cz.half_square_duration
 
             add_cz_clock(cz_schedule, coupler, cz_frequencies[0])
 
@@ -74,7 +74,7 @@ class CZParametrizationMeasurement(BaseMeasurement):
                 cz_schedule.add(
                     SetClockFrequency(
                         clock=cz_clock,
-                        clock_freq_new=get_cz_clock_frequency(cz_frequency),
+                        frequency=get_cz_clock_frequency(cz_frequency),
                     ),
                 )
 
@@ -88,7 +88,7 @@ class CZParametrizationMeasurement(BaseMeasurement):
                     flux_pulse = cz_schedule.add(
                         SoftSquarePulse(
                             duration=cz_half_duration,
-                            amp=cz_amplitude,
+                            amplitude=cz_amplitude,
                             port=cz_pulse_port,
                             clock=cz_clock,
                         ),

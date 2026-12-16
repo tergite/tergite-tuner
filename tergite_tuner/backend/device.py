@@ -17,10 +17,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from qcodes.instrument import InstrumentBase
-from qcodes.parameters import Parameter
-from quantify_scheduler.device_under_test.quantum_device import QuantumDevice
-from quantify_scheduler.json_utils import SchedulerJSONEncoder
+from qblox_scheduler import QuantumDevice
+from qblox_scheduler.structure.model import SchedulerBaseModel
 
 from tergite_tuner.backend.edge import ExtendedCompositeSquareEdge
 from tergite_tuner.backend.transmon import ExtendedTransmon
@@ -49,7 +47,7 @@ def configure_device(
         )
         device.add_edge(edge)
 
-    device.hardware_config(session.cluster_config)
+    device.hardware_config = session.cluster_config
     return device
 
 
@@ -64,9 +62,8 @@ def open_node_device(
     """A node's quantum device of ``qubits`` and the couplers among them, set from the session's state.
 
     The node runs on ``host_device``'s own elements where it has them: each is set from the
-    state while the context lasts, then set back as it was, however the context ends, and
-    never closed. The tuner builds the elements it lacks, or all of them without a
-    ``host_device``, and closes those when the context ends.
+    state while the context lasts, then set back as it was, however the context ends. The
+    tuner builds the elements it lacks, or all of them without a ``host_device``.
 
     Args:
         name: the device's name, the node's.
@@ -83,16 +80,11 @@ def open_node_device(
             ``ExtendedCompositeSquareEdge``, or a subclass.
     """
     if host_device is None:
-        device = configure_device(name, qubits, couplers, session)
-        try:
-            yield device
-        finally:
-            close_device_resources(device)
+        yield configure_device(name, qubits, couplers, session)
         return
 
     device = QuantumDevice(name)
-    settings: list[tuple[Parameter, Any]] = []
-    built: list[InstrumentBase] = []
+    settings: list[tuple[SchedulerBaseModel, str, Any]] = []
     try:
         for channel, qubit in enumerate(qubits):
             transmon = _find_host_element(host_device, qubit, ExtendedTransmon)
@@ -102,7 +94,6 @@ def open_node_device(
                     qubit=qubit,
                     channel=channel,
                 )
-                built.append(transmon)
             else:
                 settings.extend(_get_settings(transmon))
                 _set_transmon(
@@ -116,7 +107,6 @@ def open_node_device(
                 edge = _load_coupler(
                     session.state.get_record("couplers", coupler), coupler=coupler
                 )
-                built.append(edge)
             else:
                 settings.extend(_get_settings(edge))
                 _set_coupler(
@@ -124,52 +114,20 @@ def open_node_device(
                 )
             device.add_edge(edge)
 
-        device.hardware_config(session.cluster_config)
+        device.hardware_config = session.cluster_config
         yield device
     finally:
         _set_parameters(settings)
-        for instrument in reversed(built):
-            instrument.close()
-        device.close()
-
-
-def close_device_resources(device: QuantumDevice):
-    """
-    closes the Quantum Device and all the attached BasicTransmonElement
-    and BasicCompositeEdge objsects so they become available for the next node.
-    Note that closing the QuantumDevice alone is not enough
-    """
-    for qubit in device.elements():
-        transmon = device.get_element(qubit)
-        transmon.close()
-    couplers = device.edges()
-    if couplers is not None:
-        for coupler in couplers:
-            edge = device.get_edge(coupler)
-            edge.close()
-
-    device.close()
 
 
 def save_serial_device(device: QuantumDevice, data_path: str) -> None:
-    """
-    decode the device object and then parse its data element by element
-    to populate the serial device dictionary which is saved as Json
-    """
-    name = device.name
-    serialized_device = json.dumps(device, cls=SchedulerJSONEncoder)
-    decoded_device = json.loads(serialized_device)
-    serial_device = {}
-    for element, element_config in decoded_device["data"]["elements"].items():
-        serial_config = json.loads(element_config)
-        serial_device[element] = serial_config
-
-    for element, element_config in decoded_device["data"]["edges"].items():
-        serial_config = json.loads(element_config)
-        serial_device[element] = serial_config
-
+    """Saves each element's and edge's parameters as JSON, in ``data_path``."""
+    serial_device = {
+        name: component.model_dump(mode="json")
+        for name, component in {**device.elements, **device.edges}.items()
+    }
     Path(data_path).mkdir(parents=True, exist_ok=True)
-    with open(f"{data_path}/{name}.json", "w") as f:
+    with open(f"{data_path}/{device.name}.json", "w") as f:
         json.dump(serial_device, f, indent=4)
 
 
@@ -207,15 +165,22 @@ def _load_coupler(
 def _set_transmon(
     transmon: ExtendedTransmon, record: Mapping[str, Any], channel: int
 ) -> None:
-    """Sets ``transmon``'s submodules from its record's nested sections, measuring on ``channel``."""
+    """Sets ``transmon``'s submodules from its record's nested sections, measuring on ``channel``.
+
+    A value the submodule rejects leaves its parameter as it was, with a warning.
+    """
     for name, submodule in transmon.submodules.items():
         section = record.get(name)
         values = dict(section) if isinstance(section, Mapping) else {}
         if "measure" in name:
             values["acq_channel"] = channel
         for key, value in values.items():
-            if key in submodule.parameters:
-                submodule.parameters[key](value)
+            if key not in submodule.parameters:
+                continue
+            try:
+                setattr(submodule, key, value)
+            except ValueError as error:
+                logger.warning(f"{transmon.name}.{name}.{key} is unchanged: {error}")
 
 
 def _set_coupler(
@@ -225,20 +190,23 @@ def _set_coupler(
     control, _ = coupler.split(sep="_")
 
     attrs_map = {
-        "cz_pulse_frequency": coupler_edge.clock_freqs.cz_freq,
-        "cz_pulse_amplitude": coupler_edge.cz.square_amp,
-        "cz_pulse_duration": coupler_edge.cz.square_duration,
-        "cz_half_duration": coupler_edge.cz.half_square_duration,
-        "cz_pulse_width": coupler_edge.cz.cz_width,
-        "parking_current": coupler_edge.coupler_parameters.parking_current,
-        "initial_parking_current": coupler_edge.coupler_parameters.parking_current,
-        "cz_phase_path": coupler_edge.coupler_parameters.phase_path,
+        "cz_pulse_frequency": (coupler_edge.clock_freqs, "cz_freq"),
+        "cz_pulse_amplitude": (coupler_edge.cz, "square_amp"),
+        "cz_pulse_duration": (coupler_edge.cz, "square_duration"),
+        "cz_half_duration": (coupler_edge.cz, "half_square_duration"),
+        "cz_pulse_width": (coupler_edge.cz, "cz_width"),
+        "parking_current": (coupler_edge.coupler_parameters, "parking_current"),
+        "initial_parking_current": (
+            coupler_edge.coupler_parameters,
+            "parking_current",
+        ),
+        "cz_phase_path": (coupler_edge.coupler_parameters, "phase_path"),
     }
 
-    for k, param in attrs_map.items():
+    for k, (submodule, parameter) in attrs_map.items():
         try:
-            param(record[k])
-        except (KeyError, TypeError):
+            setattr(submodule, parameter, record[k])
+        except (KeyError, TypeError, ValueError):
             logger.warning(
                 f"{k} is not in the device state. Ignore this for single qubit nodes"
             )
@@ -246,36 +214,34 @@ def _set_coupler(
     try:
         if control == record["target_qubit"]:
             logger.info(f"Reading Target Qubit: {control}")
-            coupler_edge.cz.parent_phase_correction(record["cz_dynamic_target"])
-            coupler_edge.cz.child_phase_correction(record["cz_dynamic_control"])
+            coupler_edge.cz.parent_phase_correction = record["cz_dynamic_target"]
+            coupler_edge.cz.child_phase_correction = record["cz_dynamic_control"]
 
         elif control == record["control_qubit"]:
             logger.info(f"Reading Control Qubit: {control}")
-            coupler_edge.cz.parent_phase_correction(record["cz_dynamic_control"])
-            coupler_edge.cz.child_phase_correction(record["cz_dynamic_target"])
+            coupler_edge.cz.parent_phase_correction = record["cz_dynamic_control"]
+            coupler_edge.cz.child_phase_correction = record["cz_dynamic_target"]
         else:
             raise ValueError("Control - Target types not defined")
     except (KeyError, ValueError, TypeError):
         logger.warning("Invalid Control and Target")
 
 
-def _get_settings(instrument: InstrumentBase) -> list[tuple[Parameter, Any]]:
-    """Each settable parameter of ``instrument`` and of its submodules, with its value."""
-    settings = [
-        (parameter, parameter.get())
-        for parameter in instrument.parameters.values()
-        if parameter.settable and parameter.gettable
-    ]
-    for submodule in instrument.submodules.values():
-        if isinstance(submodule, InstrumentBase):
-            settings.extend(_get_settings(submodule))
+def _get_settings(
+    model: SchedulerBaseModel,
+) -> list[tuple[SchedulerBaseModel, str, Any]]:
+    """Each parameter of ``model``'s submodules, and of theirs, with its value."""
+    settings = []
+    for submodule in model.submodules.values():
+        settings.extend((submodule, *item) for item in submodule.parameters.items())
+        settings.extend(_get_settings(submodule))
     return settings
 
 
-def _set_parameters(settings: list[tuple[Parameter, Any]]) -> None:
-    """Sets each parameter to its value."""
-    for parameter, value in settings:
-        parameter.set(value)
+def _set_parameters(settings: list[tuple[SchedulerBaseModel, str, Any]]) -> None:
+    """Sets each model's parameter to its value."""
+    for model, name, value in settings:
+        setattr(model, name, value)
 
 
 def _find_host_element[T](
@@ -286,11 +252,8 @@ def _find_host_element[T](
     Raises:
         TypeError: the element is not an ``element_type``.
     """
-    if name in host_device.elements():
-        element = host_device.get_element(name)
-    elif name in host_device.edges():
-        element = host_device.get_edge(name)
-    else:
+    element = host_device.elements.get(name) or host_device.edges.get(name)
+    if element is None:
         return None
     if not isinstance(element, element_type):
         raise TypeError(

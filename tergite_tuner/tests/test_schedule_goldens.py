@@ -21,6 +21,7 @@ import hashlib
 import json
 import os
 import re
+from collections.abc import Mapping
 from enum import Enum
 from pathlib import Path
 
@@ -59,14 +60,19 @@ def _get_digest(compiled_instructions: dict) -> str:
 
 def _to_canonical(value):
     if dataclasses.is_dataclass(value):
-        return _to_canonical(dataclasses.asdict(value))
-    if isinstance(value, dict) and {"program", "waveforms"} <= value.keys():
+        # acquisition trees point back at their parents
+        return {
+            field.name: _to_canonical(getattr(value, field.name))
+            for field in dataclasses.fields(value)
+            if field.name != "parent"
+        }
+    if isinstance(value, Mapping) and {"program", "waveforms"} <= value.keys():
         return _get_canonical_sequence(value)
-    if isinstance(value, dict) and value and all(_is_hash_key(key) for key in value):
+    if isinstance(value, Mapping) and value and all(_is_hash_key(key) for key in value):
         # waveform names are Python hashes, seeded per process; programs use their index
         items = [_to_canonical(item) for item in value.values()]
         return sorted(items, key=lambda item: json.dumps(item, sort_keys=True))
-    if isinstance(value, dict):
+    if isinstance(value, Mapping):
         return {str(key): _to_canonical(item) for key, item in value.items()}
     if isinstance(value, (list, tuple, np.ndarray)):
         return [_to_canonical(item) for item in value]

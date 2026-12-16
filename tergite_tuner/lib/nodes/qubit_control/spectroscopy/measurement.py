@@ -20,7 +20,6 @@ from functools import partial
 import numpy as np
 
 from tergite_tuner.backend import (
-    BinMode,
     ClockResource,
     ExtendedTransmon,
     Measure,
@@ -56,7 +55,7 @@ class TwoTonesMultidimMeasurement(BaseMeasurement):
         if spec_pulse_amplitudes is None:
             spec_pulse_amplitudes = {}
             for qubit in spec_frequencies:
-                amplitude = self.transmons[qubit].spec.spec_ampl_optimal()
+                amplitude = self.transmons[qubit].spec.spec_ampl_optimal
                 logger.info(f"setting optimal spec_amplitude for {qubit} {amplitude}")
                 spec_pulse_amplitudes[qubit] = [amplitude]
 
@@ -93,7 +92,7 @@ class TwoTonesMultidimMeasurement(BaseMeasurement):
         spec_pulse_amplitudes: dict[str, np.ndarray],
     ) -> None:
         transmon = self.transmons[qubit]
-        duration = transmon.spec.spec_duration()
+        duration = transmon.spec.spec_duration
         clock = get_drive_clock(qubit, qubit_state)
         # the amplitudes share a normalized waveform only where its samples round
         # equal, which leaves four of AMPLITUDES' five: four of 4 us fit in a
@@ -102,22 +101,20 @@ class TwoTonesMultidimMeasurement(BaseMeasurement):
         # the amplitudes vary fastest, so the frequency changes once per sweep of them
         if acq_index % len(spec_pulse_amplitudes[qubit]) == 0:
             schedule.add(
-                SetClockFrequency(
-                    clock=clock, clock_freq_new=point["spec_frequencies"]
-                ),
+                SetClockFrequency(clock=clock, frequency=point["spec_frequencies"]),
             )
         prepare_state(schedule, transmon, qubit_state)
         schedule.add(
             pulse(
                 duration=duration,
-                amp=point["spec_pulse_amplitudes"],
-                port=transmon.ports.microwave(),
+                amplitude=point["spec_pulse_amplitudes"],
+                port=transmon.ports.microwave,
                 clock=clock,
             ),
         )
         measure_operation = get_measure_operation(qubit_state)
         schedule.add(
-            measure_operation(qubit, acq_index=acq_index, bin_mode=BinMode.AVERAGE),
+            measure_operation(qubit, coords={"acq_index": acq_index}),
         )
 
 
@@ -135,24 +132,22 @@ class TwoTonesAmplitudeMeasurement(BaseMeasurement):
             schedule: Schedule, qubit: str, point: dict, acq_index: int
         ) -> None:
             transmon = self.transmons[qubit]
-            duration = transmon.spec.spec_duration()
+            duration = transmon.spec.spec_duration
             clock = f"{qubit}.01"
             # long pulses would not fit in the waveform memory
             pulse = long_square_pulse if duration > 6.5e-6 else SoftSquarePulse
             schedule.add(
-                SetClockFrequency(
-                    clock=clock, clock_freq_new=point["spec_frequencies"]
-                ),
+                SetClockFrequency(clock=clock, frequency=point["spec_frequencies"]),
             )
             schedule.add(
                 pulse(
                     duration=duration,
-                    amp=spec_pulse_amplitudes[qubit],
-                    port=transmon.ports.microwave(),
+                    amplitude=spec_pulse_amplitudes[qubit],
+                    port=transmon.ports.microwave,
                     clock=clock,
                 ),
             )
-            schedule.add(Measure(qubit, acq_index=acq_index))
+            schedule.add(Measure(qubit, coords={"acq_index": acq_index}))
 
         schedule = get_multiplexed_schedule(
             "qubit_spectroscopy",

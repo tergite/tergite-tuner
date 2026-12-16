@@ -21,6 +21,11 @@ variables:
   PYTHON_VERSION: "3.13"
   FF_NETWORK_PER_BUILD: 1
 
+default:
+  before_script:
+    # qblox-scheduler loads Qt as it is imported
+    - apt-get update && apt-get install -y libgl1
+
 test_lint_build:
   stage: test_lint_build
   image: python:${PYTHON_VERSION}

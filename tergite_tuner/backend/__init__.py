@@ -12,16 +12,12 @@
 """Everything the tuner takes from the scheduler; the rest of the package imports it from here."""
 
 from qblox_instruments import Cluster
-from quantify_scheduler import Schedule
-from quantify_scheduler.backends.qblox.operations.pulse_factories import (
-    long_square_pulse,
-)
-from quantify_scheduler.backends.qblox_backend import QbloxHardwareCompilationConfig
-from quantify_scheduler.enums import BinMode
-from quantify_scheduler.instrument_coordinator import InstrumentCoordinator
-from quantify_scheduler.operations.acquisition_library import SSBIntegrationComplex
-from quantify_scheduler.operations.control_flow_library import Loop, LoopOperation
-from quantify_scheduler.operations.gate_library import (
+from qblox_scheduler import Schedule
+from qblox_scheduler.backends.qblox_backend import QbloxHardwareCompilationConfig
+from qblox_scheduler.enums import BinMode
+from qblox_scheduler.instrument_coordinator import InstrumentCoordinator
+from qblox_scheduler.operations.acquisition_library import SSBIntegrationComplex
+from qblox_scheduler.operations.gate_library import (
     CZ,
     X90,
     Y90,
@@ -32,7 +28,10 @@ from quantify_scheduler.operations.gate_library import (
     X,
     Y,
 )
-from quantify_scheduler.operations.pulse_library import (
+from qblox_scheduler.operations.hardware_operations.pulse_factories import (
+    long_square_pulse,
+)
+from qblox_scheduler.operations.pulse_library import (
     DRAGPulse,
     IdlePulse,
     ResetClockPhase,
@@ -40,12 +39,11 @@ from quantify_scheduler.operations.pulse_library import (
     SoftSquarePulse,
     SquarePulse,
 )
-from quantify_scheduler.resources import ClockResource
+from qblox_scheduler.resources import ClockResource
 
 from .compile import CompiledSchedule, compile_schedule
 from .device import (
     QuantumDevice,
-    close_device_resources,
     configure_device,
     open_node_device,
     save_serial_device,
@@ -54,6 +52,7 @@ from .edge import ExtendedCompositeSquareEdge
 from .execute import run_schedule
 from .gates import Measure_RO1, Measure_RO_3state_Opt
 from .hardware import Hardware, set_output_attenuations
+from .pulse_factories import convert_motzoi_to_beta
 from .transmon import ExtendedTransmon
 
 __all__ = [
@@ -69,8 +68,6 @@ __all__ = [
     "Hardware",
     "IdlePulse",
     "InstrumentCoordinator",
-    "Loop",
-    "LoopOperation",
     "Measure",
     "Measure_RO1",
     "Measure_RO_3state_Opt",
@@ -88,9 +85,9 @@ __all__ = [
     "X90",
     "Y",
     "Y90",
-    "close_device_resources",
     "compile_schedule",
     "configure_device",
+    "convert_motzoi_to_beta",
     "long_square_pulse",
     "open_node_device",
     "run_schedule",

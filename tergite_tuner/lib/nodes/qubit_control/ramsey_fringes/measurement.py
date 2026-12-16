@@ -18,7 +18,6 @@ import numpy as np
 
 from tergite_tuner.backend import (
     X90,
-    BinMode,
     DRAGPulse,
     ExtendedTransmon,
     Rxy,
@@ -81,10 +80,10 @@ class RamseyDetuningsMeasurement(BaseMeasurement):
             for phase, rel_time in ((0, 0), (recovery_phase, delay)):
                 schedule.add(
                     DRAGPulse(
-                        duration=transmon.rxy.duration(),
-                        G_amp=transmon.r12.ef_amp180() / 2,
-                        D_amp=0,
-                        port=transmon.ports.microwave(),
+                        duration=transmon.rxy.duration,
+                        amplitude=transmon.r12.ef_amp180 / 2,
+                        beta=0,
+                        port=transmon.ports.microwave,
                         clock=get_drive_clock(qubit, qubit_state),
                         phase=phase,
                     ),
@@ -92,5 +91,5 @@ class RamseyDetuningsMeasurement(BaseMeasurement):
                 )
         measure_operation = get_measure_operation(qubit_state)
         schedule.add(
-            measure_operation(qubit, acq_index=acq_index, bin_mode=BinMode.AVERAGE),
+            measure_operation(qubit, coords={"acq_index": acq_index}),
         )

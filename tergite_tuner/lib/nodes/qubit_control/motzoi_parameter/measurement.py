@@ -19,11 +19,11 @@ Module containing a schedule class for DRAG pulse motzoi parameter calibration.
 import numpy as np
 
 from tergite_tuner.backend import (
-    BinMode,
     ClockResource,
     DRAGPulse,
     ExtendedTransmon,
     Schedule,
+    convert_motzoi_to_beta,
 )
 from tergite_tuner.lib.base.measurement import BaseMeasurement
 from tergite_tuner.lib.utils.schedules import (
@@ -59,25 +59,27 @@ class MotzoiParameterMeasurement(BaseMeasurement):
         ) -> None:
             transmon = self.transmons[qubit]
             if qubit_state == 0:
-                amplitude = transmon.rxy.amp180()
+                amplitude = transmon.rxy.amp180
             else:
-                amplitude = transmon.r12.ef_amp180()
+                amplitude = transmon.r12.ef_amp180
             prepare_state(schedule, transmon, qubit_state)
             for _ in range(point["X_repetitions"]):
                 # each pulse is followed by its inverse, 180 degrees on
                 for phase in phases:
                     schedule.add(
                         DRAGPulse(
-                            duration=transmon.rxy.duration(),
-                            G_amp=amplitude,
-                            D_amp=point["mw_motzois"],
-                            port=transmon.ports.microwave(),
+                            duration=transmon.rxy.duration,
+                            amplitude=amplitude,
+                            beta=convert_motzoi_to_beta(
+                                point["mw_motzois"], transmon.rxy.duration
+                            ),
+                            port=transmon.ports.microwave,
                             clock=get_drive_clock(qubit, qubit_state),
                             phase=phase,
                         ),
                     )
             schedule.add(
-                measure_function(qubit, acq_index=acq_index, bin_mode=BinMode.AVERAGE),
+                measure_function(qubit, coords={"acq_index": acq_index}),
             )
 
         schedule = get_multiplexed_schedule(
@@ -90,7 +92,7 @@ class MotzoiParameterMeasurement(BaseMeasurement):
             root_reset_duration=4e-9,
         )
         for qubit, transmon in self.transmons.items():
-            frequency_01 = transmon.clock_freqs.f01()
+            frequency_01 = transmon.clock_freqs.f01
             schedule.add_resource(ClockResource(name=f"{qubit}.01", freq=frequency_01))
         if qubit_state == 1:
             add_12_clocks(schedule, self.transmons)
