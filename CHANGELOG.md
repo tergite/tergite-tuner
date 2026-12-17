@@ -7,6 +7,8 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+## [2026.12.2] - 2026-12-17
+
 ### Added
 
 - Added tests that run nodes in the real cluster mode on tergite-twin's digital twin of the cluster and find its chip's
