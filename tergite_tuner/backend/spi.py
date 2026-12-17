@@ -22,6 +22,7 @@ from sys import platform
 from typing import TYPE_CHECKING
 
 from qblox_instruments import SpiRack
+from qblox_instruments.qcodes_drivers.spi_rack_modules import S4gDacChannel
 from qcodes import validators
 from rich.progress import Progress
 
@@ -30,6 +31,13 @@ from tergite_tuner.utils.types.enums import MeasurementMode, SPIMode
 
 if TYPE_CHECKING:
     from tergite_tuner.config.session import SessionContext
+
+# the lowest and highest current of each of an S4g output's ranges, in amperes
+_RANGES = {
+    "range_max_uni": (0.0, 50e-3),
+    "range_max_bi": (-50e-3, 50e-3),
+    "range_min_bi": (-25e-3, 25e-3),
+}
 
 
 def _find_and_validate_spi_port(spi_serial_port: str):
@@ -111,11 +119,7 @@ class SpiDAC:
             dac_name
         ]
 
-        # WARNING: this command is bugged on the SPI firmware. When a DAC in operated
-        # WARNING: for the first time, it sets the current to the minimum -0.25mA, which causes
-        # WARNING: significant and dangerous heating. Follow the group instructions when you
-        # WARNING: want to operate a DAC for the first time, or after a restart of the SPI rack.
-        this_dac.span("range_min_bi")
+        _set_range(this_dac, "range_min_bi")
 
         this_dac.current.vals = validators.Numbers(min_value=-3.1e-3, max_value=3.1e-3)
 
@@ -203,6 +207,31 @@ class OperatingSystem(Enum):
     MAC = "MAC"
     WINDOWS = "WINDOWS"
     UNDEFINED = "UNDEFINED"
+
+
+def _set_range(dac: S4gDacChannel, name: str) -> None:
+    """Sets an output's range and keeps its current.
+
+    Args:
+        dac: The output.
+        name: The range, as the driver's `span` names it.
+
+    Raises:
+        ValueError: The output's current is outside the range.
+    """
+    # not dac.span(name): it sends the old range's code for the current in the new range, which
+    # takes an output to -25 mA after a restart of the rack, and heats the fridge
+    if dac.span() == name:
+        return
+    current = dac.current()
+    lowest, highest = _RANGES[name]
+    if not lowest <= current <= highest:
+        raise ValueError(
+            f"{dac.full_name} is at {current * 1e3} mA, outside the range {name}"
+        )
+    # the output takes the range only with the code that follows, so both change at once
+    dac._api.change_span(dac.dac_channel(), dac.span.val_mapping[name])
+    dac._api.set_current(dac.dac_channel(), current)
 
 
 def _get_os() -> "OperatingSystem":
