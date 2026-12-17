@@ -71,7 +71,7 @@ After changing a dependency in `pyproject.toml`, run `uv lock` and commit `uv.lo
 uv run pytest tergite_tuner -n 4
 ```
 
-`-m 'not slow'` leaves out the dummy run of every node: about 35 s, against 1 m 45 s for everything, on a
+`-m 'not slow'` leaves out the runs of nodes end to end: about 35 s, against 1 m 45 s for everything, on a
 12-core MacBook. `conftest.py` at the repository root builds the session from the test configs in
 `tergite_tuner/tests/fixtures/`.
 
@@ -79,11 +79,14 @@ uv run pytest tergite_tuner -n 4
 | --- | --- |
 | a node's | its `tests/` folder, beside the recorded datasets they analyse (`tests/data/`) |
 | the tuner as a whole | `tergite_tuner/tests/` |
-| shared helpers | `tergite_tuner/tests/utils/`, one file per kind: `datasets.py`, `fixtures.py`, `goldens.py`, `runs.py`, `snapshots.py`, `state.py`, … |
+| shared helpers | `tergite_tuner/tests/utils/`, one file per kind: `datasets.py`, `fixtures.py`, `goldens.py`, `runs.py`, `snapshots.py`, `state.py`, `twins.py`, … |
 
 - `test_public_api.py` calls the entry points as [docs/usage.md](./docs/usage.md) does; `test_export.py`
   covers `read_result` and the seed file.
 - `test_tune_up.py` runs every default node in dummy mode, end to end; it is marked `slow`.
+- `test_nodes_on_a_twin.py` runs nodes in the real cluster mode on
+  [tergite-twin](https://github.com/tergite/tergite-twin)'s digital twin of the cluster, which plays their programs on a
+  simulated chip, and checks that they find its parameters; it is marked `slow` too.
 - A test's device state is JSON in the shape of `results.json`.
 - A test that changes module state resets it: close the QCoDeS instruments it opens, and restore a
   matplotlib backend you change.
