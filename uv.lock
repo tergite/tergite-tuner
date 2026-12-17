@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = "==3.13.*"
 resolution-markers = [
     "sys_platform == 'win32'",
@@ -2136,6 +2136,7 @@ test = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
+    { name = "tergite-twin" },
 ]
 
 [package.metadata]
@@ -2169,6 +2170,23 @@ test = [
     { name = "pytest", specifier = ">=8.3.3" },
     { name = "pytest-cov", specifier = ">=7.0.0" },
     { name = "pytest-xdist", specifier = ">=3.6" },
+    { name = "tergite-twin", specifier = "~=2026.12.3" },
+]
+
+[[package]]
+name = "tergite-twin"
+version = "2026.12.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "pydantic" },
+    { name = "qblox-instruments" },
+    { name = "qcodes" },
+    { name = "scipy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c9/91/320d157ad13d9d89bd7487c950a8467217179b6748ba6239892b0d1d3911/tergite_twin-2026.12.3.tar.gz", hash = "sha256:60a1457743c4697cdfa2229d3be038afe266d919c96c815dbc8f97511988bd07", size = 63269, upload-time = "2026-12-17T14:38:08.553Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3b/61/5fe28e2a17ff02928c4bfe9627adede21b241d510e74ccec9990dba2415f/tergite_twin-2026.12.3-py3-none-any.whl", hash = "sha256:ff57f23d5d6f7eaf28fb7b679518a3e1be136706de68a6cf0c6a3fd628073c3b", size = 77305, upload-time = "2026-12-17T14:38:07.781Z" },
 ]
 
 [[package]]

@@ -7,6 +7,11 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Added
+
+- Added tests that run nodes in the real cluster mode on tergite-twin's digital twin of the cluster and find its chip's
+  parameters; no test played a node's compiled programs, as the dummy mode makes up each node's data
+
 ## [2026.12.1] - 2026-12-17
 
 ### Fixed
