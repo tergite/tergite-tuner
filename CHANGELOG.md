@@ -7,6 +7,11 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Kept each coupler's current as the SPI rack is opened, in a recalibration too: setting the output's range took it to
+  -25 mA after a restart of the rack, or changed a current left in another range
+
 ## [2026.12.0] - 2026-12-16
 
 ### Changed
