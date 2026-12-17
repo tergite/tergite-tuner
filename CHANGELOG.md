@@ -7,6 +7,8 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+## [2026.12.1] - 2026-12-17
+
 ### Fixed
 
 - Kept each coupler's current as the SPI rack is opened, in a recalibration too: setting the output's range took it to
