@@ -16,7 +16,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tergite-tuner"
-version = "2026.12.1"
+version = "2026.12.2"
 description = "Library to tune up the WACQT quantum computers"
 readme = "README.md"
 classifiers = [
@@ -74,7 +74,7 @@ test = [
     "pytest>=8.3.3",
     "pytest-cov>=7.0.0",
     "pytest-xdist>=3.6",
-    "tergite-twin~=2026.12.3",
+    "tergite-twin~=2026.12.4",
 ]
 
 [project.urls]
